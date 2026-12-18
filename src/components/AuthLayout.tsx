@@ -1,21 +1,18 @@
 import { useState, type ReactNode } from "react";
-import {
-  Printer,
-  Layers3,
-  ArrowRight,
-  ShieldCheck,
-  Moon,
-  Sun,
-} from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 export function Brand() {
   return (
     <div className="brand">
-      <span className="brand-symbol">
-        <Printer size={23} />
-      </span>
+      <img
+        className="brand-symbol"
+        src="/icon.svg"
+        alt=""
+        width="44"
+        height="44"
+      />
       <div>
-        <strong>ĐÔNG DƯƠNG</strong>
-        <span>PRINT WORKSPACE</span>
+        <strong>Đông Dương</strong>
+        <span>QUẢN LÝ XƯỞNG IN</span>
       </div>
     </div>
   );
@@ -41,44 +38,25 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       >
         {dark ? <Sun size={18} /> : <Moon size={18} />}
       </button>
-      <section className="auth-story">
+      <section className="auth-story print-backdrop">
         <Brand />
         <div className="auth-story-content">
-          <span className="story-tag">
-            <Layers3 size={14} /> Không gian làm việc xưởng in
-          </span>
           <h1>
-            Mỗi công đoạn.
+            Từ bản in
             <br />
-            Một dòng chảy.
+            đến <span>thành phẩm.</span>
           </h1>
           <p>
-            Kết nối con người và quy trình.
-            <br />
-            Cùng làm việc rõ ràng, tập trung và hiệu quả.
+            Theo dõi đơn hàng, điều phối lệnh in và quản lý giao hàng trong cùng
+            một không gian.
           </p>
-          <div className="flow-illustration" aria-hidden="true">
-            <div className="flow-node">
-              <span>01</span>
-              <strong>Đơn hàng</strong>
-              <i />
-            </div>
-            <ArrowRight />
-            <div className="flow-node">
-              <span>02</span>
-              <strong>Sản xuất</strong>
-              <i />
-            </div>
-            <ArrowRight />
-            <div className="flow-node">
-              <span>03</span>
-              <strong>Thành phẩm</strong>
-              <i />
-            </div>
-          </div>
+          <img src="/press.svg" alt="" width="740" height="456" />
         </div>
-        <div className="auth-story-footer">
-          <ShieldCheck size={16} /> Không gian riêng cho đội ngũ của bạn
+        <div className="ink-strip" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
         </div>
       </section>
       <section className="auth-form-area">

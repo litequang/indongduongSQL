@@ -94,6 +94,8 @@ function Workspace() {
   };
   useEffect(() => {
     const update = () => {
+      // A selection from the design queue belongs only to that composer.
+      if (location.hash !== "#production/new") setProductionSeed(undefined);
       setRoute(location.hash.slice(1) || "home");
       window.scrollTo(0, 0);
     };

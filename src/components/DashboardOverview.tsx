@@ -1,23 +1,32 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   ArrowUpRight,
-  Users,
-  ShieldCheck,
-  Building2,
-  Layers3,
-  CheckCircle2,
-  Clock3,
+  Plus,
+  FileText,
+  ChevronRight,
+  CalendarDays,
+  Zap,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { useConfig } from "../context/ConfigContext";
+import { useAccess } from "../services/access";
 import {
-  ROLE_LABELS,
   canManageUsers,
   type AuditEntry,
   type Page,
 } from "../../shared/contracts";
-import { userRepository } from "../repositories/userRepository";
+import {
+  PRODUCTION_LABELS,
+  type ProductionOrder,
+  type ProductionStatus,
+} from "../../shared/production";
+import {
+  PrintStatus,
+  ProductionOverview,
+} from "./production/ProductionOverview";
+import { endpoint, localNumber } from "./business/common";
+import { PAGE_LABELS, ICONS } from "./navigation";
 import { api } from "../services/api";
 import { Button } from "./ui/button";
 import {
@@ -26,9 +35,8 @@ import {
   ErrorState,
   ActivityTimeline,
   EmptyState,
-  StatusBadge,
 } from "./common";
-import { isBusinessAvailable, WORKSPACE, MODULES } from "./workspaces";
+import { WORKSPACE } from "./workspaces";
 const ACTION_LABELS: Record<string, string> = {
   SYSTEM_BOOTSTRAPPED: "Thiết lập không gian làm việc",
   LOGIN: "Đăng nhập hệ thống",
@@ -52,14 +60,81 @@ const date = (value: string) =>
     month: "2-digit",
     timeZone: "Asia/Ho_Chi_Minh",
   });
+function RecentOrders({ status }: { status: ProductionStatus | "" }) {
+  const { user } = useAuth();
+  const recent = useQuery({
+    queryKey: ["production_orders", "recent", user!.id, status],
+    queryFn: () =>
+      api<Page<ProductionOrder>>(
+        endpoint("production-orders", {
+          sort: "updatedAt",
+          direction: "desc",
+          pageSize: 5,
+          status,
+        }),
+      ),
+  });
+  return (
+    <section className="surface recent-orders">
+      <div className="section-heading">
+        <h2>{status ? PRODUCTION_LABELS[status] : "Lệnh mới cập nhật"}</h2>
+        <a href="#production" className="subtle-link">
+          Tất cả lệnh <ArrowRight size={15} />
+        </a>
+      </div>
+      {recent.isPending ? (
+        <LoadingSkeleton rows={4} />
+      ) : recent.error ? (
+        <ErrorState error={recent.error} retry={() => void recent.refetch()} />
+      ) : recent.data.items.length ? (
+        <ul aria-live="polite">
+          {recent.data.items.map((order) => (
+            <li key={order.id}>
+              <a href={"#production/" + order.id}>
+                <span className="order-symbol">
+                  <FileText size={19} />
+                </span>
+                <span className="order-caption">
+                  <strong>{order.title}</strong>
+                  <small>
+                    {[
+                      order.code || "Nháp",
+                      order.machine,
+                      localNumber(order.totalSheets) + " tờ",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                </span>
+                {order.isUrgent && (
+                  <span className="status-badge urgent">Khẩn</span>
+                )}
+                <PrintStatus status={order.status} />
+                <ChevronRight size={16} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          title={
+            status ? "Không có lệnh ở trạng thái này" : "Chưa có lệnh sản xuất"
+          }
+          description={
+            status
+              ? "Chọn lại thẻ đang lọc để xem các lệnh mới cập nhật."
+              : "Các lệnh bạn có quyền xem sẽ xuất hiện tại đây."
+          }
+        />
+      )}
+    </section>
+  );
+}
 export function DashboardOverview() {
   const { user } = useAuth();
-  const { settings } = useConfig();
+  const access = useAccess();
+  const [status, setStatus] = useState<ProductionStatus | "">("");
   const workspace = WORKSPACE[user!.role];
-  const users = useQuery({
-    queryKey: ["users", "overview", user!.id],
-    queryFn: () => userRepository.list({ page: 1, pageSize: 10, search: "" }),
-  });
   const privileged = canManageUsers(user!.role);
   const audit = useQuery({
     queryKey: ["audit", "recent", user!.id],
@@ -67,212 +142,102 @@ export function DashboardOverview() {
     enabled: privileged,
     refetchInterval: 15000,
   });
+  const canCreate = access.data?.permissions.canCreateProductionOrder;
+  const first = workspace.focus[0];
+  const links = [
+    ...new Set([
+      ...workspace.focus,
+      "production",
+      ...(access.data?.permissions.canViewReports ? ["reports"] : []),
+      "help",
+      "users",
+      "profile",
+    ]),
+  ].slice(0, 5);
   return (
-    <>
-      <PageHeader
-        eyebrow={new Date()
-          .toLocaleDateString("vi-VN", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-            timeZone: "Asia/Ho_Chi_Minh",
-          })
-          .toUpperCase()}
-        title={workspace.title}
-        description={workspace.description}
-        actions={
-          <a href="#profile" className="subtle-link">
-            Hồ sơ của bạn
-            <ArrowUpRight size={16} />
-          </a>
-        }
-      />
-      <section className="welcome-panel">
+    <div className="overview">
+      <section className="workshop-hero print-backdrop">
         <div>
-          <span className="welcome-kicker">
-            <span className="live-dot" /> KHÔNG GIAN CỦA BẠN
-          </span>
-          <h2>
-            Chào {user!.name.split(" ").slice(-1)[0]},<br />
-            cùng bắt đầu ngày làm việc.
-          </h2>
-          <p>
-            {settings?.slogan ||
-              "Tập trung vào công việc. Kết nối cùng đội ngũ."}
-          </p>
-          <Button asChild>
-            <a href={privileged ? "#users" : "#profile"}>
-              {privileged ? "Quản lý đội ngũ" : "Xem hồ sơ cá nhân"}
-              <ArrowRight />
-            </a>
-          </Button>
-        </div>
-        <div className="welcome-workshop">
-          <div className="workshop-monogram">
-            <Layers3 size={38} strokeWidth={1.5} />
-          </div>
-          <strong>{settings?.companyName ?? "Không gian xưởng in"}</strong>
-          <span>{ROLE_LABELS[user!.role]}</span>
-          <StatusBadge active={user!.active} />
-        </div>
-      </section>
-      <div className="metric-grid">
-        <a className="metric" href="#users">
-          <div className="metric-top">
-            <span>Đội ngũ xưởng in</span>
-            <Users size={17} />
-          </div>
-          <strong>
-            {users.isError ? "—" : (users.data?.total ?? "…")}
-            <small>nhân viên</small>
-          </strong>
-          <span className="metric-footer">
-            Danh bạ đang sử dụng
-            <ArrowUpRight size={14} />
-          </span>
-        </a>
-        <a className="metric" href="#profile">
-          <div className="metric-top">
-            <span>Vai trò của bạn</span>
-            <ShieldCheck size={17} />
-          </div>
-          <strong className="metric-text">{ROLE_LABELS[user!.role]}</strong>
-          <span className="metric-footer">
-            Tài khoản @{user!.username}
-            <ArrowUpRight size={14} />
-          </span>
-        </a>
-        <a className="metric" href="#settings">
-          <div className="metric-top">
-            <span>Không gian làm việc</span>
-            <Building2 size={17} />
-          </div>
-          <strong className="metric-text">
-            {settings?.shortName ?? "Đang tải…"}
-          </strong>
-          <span className="metric-footer">
-            Thông tin và cấu hình
-            <ArrowUpRight size={14} />
-          </span>
-        </a>
-      </div>
-      {users.error && (
-        <ErrorState error={users.error} retry={() => void users.refetch()} />
-      )}
-      <div className="dashboard-columns">
-        <section className="surface">
-          <div className="section-heading">
-            <div>
-              <h2>Truy cập nhanh</h2>
-              <p>Ưu tiên cho công việc của bạn.</p>
-            </div>
-            <Layers3 size={18} />
-          </div>
-          <div className="quick-links">
-            {workspace.focus.map((id) => {
-              const module = MODULES.find((m) => m.id === id);
-              const implemented =
-                id === "users" || id === "settings" || isBusinessAvailable(id);
-              return (
-                <a href={`#${id}`} key={id}>
-                  <span className="quick-link-icon">
-                    {id === "users" ? (
-                      <Users size={19} />
-                    ) : id === "settings" ? (
-                      <Building2 size={19} />
-                    ) : (
-                      <Layers3 size={19} />
-                    )}
-                  </span>
-                  <div>
-                    <strong>
-                      {id === "users"
-                        ? "Nhân viên"
-                        : id === "settings"
-                          ? "Cài đặt hệ thống"
-                          : module?.label}
-                    </strong>
-                    <p>
-                      {implemented
-                        ? "Sẵn sàng sử dụng"
-                        : "Đang chuẩn bị · Chưa khả dụng"}
-                    </p>
-                  </div>
-                  <ArrowUpRight size={17} />
-                </a>
-              );
+          <h1>{workspace.title}</h1>
+          <p>Xin chào, {user!.name}!</p>
+          <div className="workshop-date">
+            <CalendarDays size={16} />
+            {new Date().toLocaleDateString("vi-VN", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              timeZone: "Asia/Ho_Chi_Minh",
             })}
           </div>
-          <div className="workspace-note">
-            <CheckCircle2 size={18} />
-            <div>
-              <strong>Nền tảng sẵn sàng</strong>
-              <p>
-                Tài khoản, phân quyền và cấu hình đã được kết nối. Các phân hệ
-                nghiệp vụ đang được hoàn thiện.
-              </p>
-            </div>
-          </div>
-        </section>
-        <section className="surface">
-          <div className="section-heading">
-            <div>
-              <h2>
-                {privileged ? "Hoạt động gần đây" : "Vai trò & công việc"}
-              </h2>
-              <p>
-                {privileged
-                  ? "Nhật ký thực tế trong hệ thống."
-                  : "Không gian phù hợp với nhiệm vụ của bạn."}
-              </p>
-            </div>
-            <Clock3 size={18} />
-          </div>
-          {privileged ? (
-            audit.isPending ? (
-              <LoadingSkeleton rows={3} />
-            ) : audit.error ? (
-              <ErrorState
-                error={audit.error}
-                retry={() => void audit.refetch()}
-              />
+          <Button asChild variant="secondary">
+            {canCreate ? (
+              <a href="#production/new">
+                <Plus /> Tạo lệnh sản xuất
+              </a>
             ) : (
-              <ActivityTimeline
-                items={audit.data!.items.slice(0, 5).map((item) => ({
-                  id: item.id,
-                  title: displayAction(item.action),
-                  description: item.actorName,
-                  time: date(item.createdAt),
-                }))}
-              />
-            )
-          ) : (
-            <div className="role-workspace-note">
-              <span className="role-tag">{user!.role}</span>
-              <h3>{workspace.title}</h3>
-              <p>{workspace.description}</p>
-              <p>
-                Các công việc chính sẽ xuất hiện tại đây khi phân hệ được triển
-                khai. Hồ sơ và danh bạ đã có thể sử dụng.
-              </p>
-              <Button asChild variant="outline">
-                <a href="#users">
-                  Xem đội ngũ
-                  <ArrowRight />
-                </a>
-              </Button>
-            </div>
-          )}
-          {privileged && (
-            <a href="#audit" className="surface-footer-link">
-              Xem toàn bộ nhật ký
-              <ArrowRight size={15} />
-            </a>
-          )}
+              <a href={"#" + first}>
+                {PAGE_LABELS[first]} <ArrowRight />
+              </a>
+            )}
+          </Button>
+        </div>
+        <img src="/press.svg" width="740" height="456" alt="" />
+      </section>
+      <ProductionOverview value={status} onChange={setStatus} />
+      <div className="overview-panels">
+        <RecentOrders status={status} />
+        <section className="surface shortcuts">
+          <div className="section-heading">
+            <h2>Truy cập nhanh</h2>
+            <Zap size={18} />
+          </div>
+          {links.map((id, index) => {
+            const Icon = ICONS[id];
+            return (
+              <a
+                key={id}
+                href={"#" + id}
+                data-tone={["blue", "violet", "green", "amber", "blue"][index]}
+              >
+                <span className="tone-icon">
+                  <Icon size={18} />
+                </span>
+                {PAGE_LABELS[id]}
+                <ArrowUpRight size={16} />
+              </a>
+            );
+          })}
         </section>
       </div>
-    </>
+      {privileged && (
+        <section className="surface">
+          <div className="section-heading">
+            <h2>Hoạt động gần đây</h2>
+            <a href="#audit" className="subtle-link">
+              Xem nhật ký <ArrowRight size={15} />
+            </a>
+          </div>
+          {audit.isPending ? (
+            <LoadingSkeleton rows={3} />
+          ) : audit.error ? (
+            <ErrorState
+              error={audit.error}
+              retry={() => void audit.refetch()}
+            />
+          ) : (
+            <ActivityTimeline
+              items={audit.data.items.slice(0, 4).map((item) => ({
+                id: item.id,
+                title: displayAction(item.action),
+                description: item.actorName,
+                time: date(item.createdAt),
+              }))}
+            />
+          )}
+        </section>
+      )}
+    </div>
   );
 }
 export function AuditPage() {
@@ -338,4 +303,3 @@ export function AuditPage() {
     </>
   );
 }
-import { useState } from "react";

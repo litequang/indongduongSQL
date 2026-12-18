@@ -1,3 +1,6 @@
+import { ProductionOverview, PrintStatus } from "./ProductionOverview";
+import { Plus } from "lucide-react";
+import { useAccess } from "../../services/access";
 import { LABELS as FULFILLMENT_LABELS } from "../fulfillment/common";
 import { useRef, useState } from "react";
 import { PrivateImage } from "../private/ImageAttachment";
@@ -439,23 +442,7 @@ function ProductionList({
         }),
       ),
   });
-  const dashboard = useQuery({
-    queryKey: ["production_orders", "dashboard", user!.id],
-    queryFn: async () => {
-      const data = [];
-      for (const state of [
-        "WAITING_ACCEPTANCE",
-        "PRINTING",
-        "PRINTED",
-      ] as const) {
-        const r = await api<Page<ProductionOrder>>(
-          endpoint("production-orders", { status: state, pageSize: 1 }),
-        );
-        data.push({ state, total: r.total });
-      }
-      return data;
-    },
-  });
+  const access = useAccess();
   const batch = useMutation({
     mutationFn: async () => {
       if (lock.current) return;
@@ -522,36 +509,32 @@ function ProductionList({
               : "Điều hành lượt in, sản phẩm và tiến độ xưởng."
         }
         actions={
-          canComposeProduction(user!.role) && (
-            <Button onClick={onCreate}>Tạo lệnh sản xuất</Button>
+          access.data?.permissions.canCreateProductionOrder && (
+            <Button onClick={onCreate}>
+              <Plus />
+              Tạo lệnh sản xuất
+            </Button>
           )
         }
       />
       {!plates && (
-        <div className="production-stats">
-          {dashboard.data?.map((s) => (
-            <button
-              key={s.state}
-              onClick={() => {
-                setStatus(s.state);
-                setPage(1);
-              }}
-            >
-              <strong>{s.total}</strong>
-              <span>{PRODUCTION_LABELS[s.state]}</span>
-            </button>
-          ))}
-        </div>
+        <ProductionOverview
+          value={status}
+          onChange={(v) => {
+            setStatus(v);
+            setPage(1);
+          }}
+        />
       )}
       {list.error && <Message>{list.error.message}</Message>}
-      {dashboard.error && <Message>{dashboard.error.message}</Message>}
       <section className="surface business-table-surface production-table-surface">
         <DataToolbar
           actions={
-            canComposeProduction(user!.role) && (
+            access.data?.permissions.canDispatchOrder &&
+            selected.length > 0 && (
               <Button
                 variant="outline"
-                disabled={!selected.length || batch.isPending}
+                disabled={batch.isPending}
                 onClick={() => batch.mutate()}
               >
                 Gửi {selected.length} nháp đã chọn
@@ -575,7 +558,7 @@ function ProductionList({
               setPage(1);
             }}
           >
-            <option value="">Mọi trạng thái</option>
+            <option value="">Tất cả lệnh</option>
             {PRODUCTION_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {PRODUCTION_LABELS[s]}
@@ -590,7 +573,7 @@ function ProductionList({
               setPage(1);
             }}
           >
-            <option value="">Mọi trạng thái kẽm</option>
+            <option value="">Tất cả kẽm</option>
             {PLATE_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {PLATE_LABELS[s]}
@@ -619,7 +602,9 @@ function ProductionList({
               cell: ({ row: r }) => (
                 <button className="table-link" onClick={() => open(r.original)}>
                   {r.original.code ?? "Nháp"} · {r.original.title}
-                  {r.original.isUrgent ? " · Khẩn" : ""}
+                  {r.original.isUrgent && (
+                    <span className="status-badge urgent">Khẩn</span>
+                  )}
                 </button>
               ),
             },
@@ -630,7 +615,7 @@ function ProductionList({
               cell: ({ row: r }) => (
                 <>
                   {r.original.paperType} {r.original.paperGsm}
-                  <small className="block">
+                  <small className="block production-meta">
                     {r.original.paperWidth} × {r.original.paperHeight} ·{" "}
                     {localNumber(r.original.totalSheets)} tờ
                   </small>
@@ -648,11 +633,7 @@ function ProductionList({
               id: "status",
               header: "Trạng thái",
               enableSorting: false,
-              cell: ({ row: r }) => (
-                <span className="status-badge neutral">
-                  {PRODUCTION_LABELS[r.original.status]}
-                </span>
-              ),
+              cell: ({ row: r }) => <PrintStatus status={r.original.status} />,
             },
             {
               id: "plate",
@@ -665,7 +646,10 @@ function ProductionList({
               header: "Chọn nháp",
               enableSorting: false,
               cell: ({ row: r }) =>
-                r.original.status === "DRAFT" ? choose(r.original) : "—",
+                r.original.status === "DRAFT" &&
+                access.data?.permissions.canDispatchOrder
+                  ? choose(r.original)
+                  : "—",
             },
           ]}
           total={list.data?.total ?? 0}
@@ -684,11 +668,15 @@ function ProductionList({
                 <button className="table-link" onClick={() => open(o)}>
                   {o.code ?? "Nháp"} · {o.title}
                 </button>
-                {o.status === "DRAFT" && choose(o)}
+                {o.status === "DRAFT" &&
+                  access.data?.permissions.canDispatchOrder &&
+                  choose(o)}
               </div>
               <p>
-                {PRODUCTION_LABELS[o.status]}
-                {o.isUrgent ? " · Khẩn" : ""}
+                <PrintStatus status={o.status} />{" "}
+                {o.isUrgent && (
+                  <span className="status-badge urgent">Khẩn</span>
+                )}
               </p>
               <p>
                 {o.paperType} {o.paperGsm} · {localNumber(o.totalSheets)} tờ

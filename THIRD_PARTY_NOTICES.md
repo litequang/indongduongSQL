@@ -6,6 +6,7 @@ Phase 03 additions audited 2026-11-27: [AWS SDK JS v3](https://github.com/aws/aw
 
 | Source | Audited commit | License | Use |
 |---|---|---|---|
+| [Inter via Fontsource](https://www.npmjs.com/package/@fontsource-variable/inter/v/5.3.2) | 5.3.2 | [SIL OFL 1.1](public/Inter-OFL.txt) | Locally served variable UI font, including Vietnamese |
 | [satnaing/shadcn-admin](https://github.com/satnaing/shadcn-admin) | `a156d9b90519348c4d71f0f0e6fcea179c49a43f` | [MIT](docs/licenses/satnaing-shadcn-admin.txt) | App-shell/grouped-navigation reference only; no template wholesale copy |
 | [shadcn-ui/ui](https://github.com/shadcn-ui/ui) | `0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4` | [MIT](docs/licenses/shadcn-ui-ui.txt) | Six adapted local primitives: Button, Input, Label, Badge, Table, Dialog; imports and responsive positioning adapted |
 | [keenthemes/reui](https://github.com/keenthemes/reui) | `067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a` | [MIT](docs/licenses/keenthemes-reui.txt) | Free Radix data-grid/timeline patterns reviewed; own simplified business components; no paid assets copied |

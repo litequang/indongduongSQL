@@ -1,3 +1,4 @@
+import { Download, ListFilter, ChartColumn } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import {
@@ -209,7 +210,9 @@ export function Reports() {
               </label>
             </div>
             <div className="dialog-actions">
-              <Button>Áp dụng bộ lọc</Button>
+              <Button>
+                <ListFilter /> Áp dụng bộ lọc
+              </Button>
               <Button
                 type="button"
                 variant="outline"
@@ -220,7 +223,7 @@ export function Reports() {
                 }
                 onClick={() => void download()}
               >
-                Xuất CSV
+                <Download /> Xuất CSV
               </Button>
             </div>
             <p className="muted">
@@ -287,14 +290,17 @@ function ReportData({ report: r }: { report: ProductionReport }) {
           ["Tờ hỏng", t.spoilage],
           ["Lệnh có sự cố", t.issueOrders],
         ].map(([label, value]) => (
-          <div className="surface settings-section" key={label}>
+          <div className="surface" key={label}>
             <span className="muted">{label}</span>
             <strong>{number(value as number)}</strong>
           </div>
         ))}
       </div>
       <section className="surface settings-section">
-        <h2>Số tờ theo ngày tạo lệnh</h2>
+        <h2 className="chart-title">
+          <ChartColumn />
+          Số tờ theo ngày tạo lệnh
+        </h2>
         <p className="muted">
           Tờ dự kiến bao gồm lệnh hủy. Tờ thực in và tờ hỏng chỉ cộng số đã được
           ghi nhận.
@@ -303,13 +309,59 @@ function ReportData({ report: r }: { report: ProductionReport }) {
           {r.daily.length ? (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={r.daily} accessibilityLayer>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="day" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar name="Dự kiến" dataKey="planned" fill="#64748b" />
-                <Bar name="Thực in" dataKey="actual" fill="#2563eb" />
+                <CartesianGrid
+                  vertical={false}
+                  stroke="var(--border)"
+                  strokeDasharray="4 4"
+                />
+                <XAxis
+                  dataKey="day"
+                  stroke="var(--muted-foreground)"
+                  fontSize={12}
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={10}
+                />
+                <YAxis
+                  stroke="var(--muted-foreground)"
+                  fontSize={12}
+                  tickLine={false}
+                  axisLine={false}
+                  width="auto"
+                  tickFormatter={number}
+                />
+                <Tooltip
+                  cursor={{ fill: "var(--muted)" }}
+                  formatter={(value) => number(Number(value))}
+                  contentStyle={{
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 12,
+                  }}
+                  itemStyle={{ color: "var(--foreground)" }}
+                />
+                <Legend
+                  iconType="circle"
+                  iconSize={9}
+                  wrapperStyle={{ paddingTop: 16 }}
+                  formatter={(name) => (
+                    <span style={{ color: "var(--foreground)" }}>{name}</span>
+                  )}
+                />
+                <Bar
+                  name="Dự kiến"
+                  dataKey="planned"
+                  fill="#9baed1"
+                  maxBarSize={64}
+                  radius={[6, 6, 0, 0]}
+                />
+                <Bar
+                  name="Thực in"
+                  dataKey="actual"
+                  fill="var(--primary)"
+                  maxBarSize={64}
+                  radius={[6, 6, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           ) : (

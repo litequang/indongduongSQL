@@ -1,5 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Loader2,
+  LockKeyhole,
+  UserRound,
+  LogIn,
+} from "lucide-react";
 import { Button } from "./ui/button";
 import { FormField, Message } from "./common";
 import { useAuth } from "../context/AuthContext";
@@ -26,24 +34,28 @@ export function LoginModal() {
     <AuthLayout>
       <div className="auth-heading">
         <div className="small-icon">
-          <LockKeyhole size={21} />
+          <LogIn size={24} />
         </div>
         <h2>Chào mừng trở lại</h2>
-        <p>Đăng nhập để tiếp tục công việc của bạn.</p>
+        <p>Đăng nhập bằng tài khoản của xưởng.</p>
       </div>
       <form onSubmit={submit} className="stack-form">
         {error && <Message>{error}</Message>}
-        <FormField
-          id="login-username"
-          label="Tên đăng nhập"
-          name="username"
-          autoComplete="username"
-          placeholder="Nhập tên đăng nhập"
-          required
-          autoFocus
-          maxLength={64}
-        />
-        <div className="password-field">
+        <div className="login-field">
+          <UserRound size={18} />
+          <FormField
+            id="login-username"
+            label="Tên đăng nhập"
+            name="username"
+            autoComplete="username"
+            placeholder="Nhập tên đăng nhập"
+            required
+            autoFocus
+            maxLength={64}
+          />
+        </div>
+        <div className="login-field password-field">
+          <LockKeyhole size={18} />
           <FormField
             id="login-password"
             label="Mật khẩu"
@@ -65,7 +77,9 @@ export function LoginModal() {
         </div>
         <Button className="auth-submit" disabled={busy}>
           {busy ? (
-            <Loader2 className="animate-spin" />
+            <>
+              <Loader2 className="animate-spin" /> Đang đăng nhập…
+            </>
           ) : (
             <>
               Đăng nhập
@@ -75,7 +89,7 @@ export function LoginModal() {
         </Button>
       </form>
       <p className="auth-help">
-        Quên mật khẩu? Liên hệ quản trị viên của xưởng để được hỗ trợ.
+        Quên mật khẩu? Vui lòng liên hệ quản trị viên.
       </p>
     </AuthLayout>
   );

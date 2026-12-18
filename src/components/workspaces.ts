@@ -148,19 +148,3 @@ export const WORKSPACE: Record<
     focus: ["warehouse", "shipping"],
   },
 };
-
-export const isBusinessAvailable = (id: string) =>
-  [
-    "customers",
-    "sales",
-    "design",
-    "design-queue",
-    "production",
-    "plates",
-    "finishing",
-    "warehouse",
-    "shipping",
-    "storage",
-    "reports",
-    "help",
-  ].includes(id);

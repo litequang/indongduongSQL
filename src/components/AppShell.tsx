@@ -1,10 +1,6 @@
 import { Avatar } from "./private/Avatar";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  LayoutDashboard,
-  Users,
-  Settings,
-  FileText,
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
@@ -14,56 +10,21 @@ import {
   Moon,
   Sun,
   LogOut,
-  UserRound,
-  Factory,
-  Shapes,
-  Package,
-  Truck,
-  ChartNoAxesCombined,
   Layers3,
-  BookUser,
-  HardDrive,
-  BookOpen,
   Command,
   ArrowRight,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useConfig } from "../context/ConfigContext";
 import { canManageUsers, ROLE_LABELS } from "../../shared/contracts";
-import { isBusinessAvailable, MODULES } from "./workspaces";
+import { MODULES, WORKSPACE } from "./workspaces";
 import { Brand } from "./AuthLayout";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { ResponsiveDialog, ConnectionStatus, Message } from "./common";
 import { cn } from "../lib/utils";
 import { NotificationCenter } from "./private/Notifications";
-export const PAGE_LABELS: Record<string, string> = {
-  home: "Tổng quan",
-  users: "Nhân viên",
-  settings: "Cài đặt hệ thống",
-  profile: "Hồ sơ cá nhân",
-  audit: "Nhật ký hoạt động",
-  ...Object.fromEntries(MODULES.map((m) => [m.id, m.label])),
-};
-const ICONS: Record<string, typeof Users> = {
-  home: LayoutDashboard,
-  users: Users,
-  settings: Settings,
-  profile: UserRound,
-  audit: FileText,
-  customers: BookUser,
-  sales: FileText,
-  design: Shapes,
-  "design-queue": Layers3,
-  production: Factory,
-  plates: Layers3,
-  finishing: Shapes,
-  warehouse: Package,
-  shipping: Truck,
-  reports: ChartNoAxesCombined,
-  storage: HardDrive,
-  help: BookOpen,
-};
+import { PAGE_LABELS, ICONS } from "./navigation";
 function preference(key: string, fallback: string) {
   try {
     return localStorage.getItem(key) ?? fallback;
@@ -155,29 +116,38 @@ export function AppShell({
     setMenu(false);
     setSearch(false);
   };
-  const nav = (mobile = false) => (
+  const nav = () => (
     <>
-      <div className="sidebar-section-label">KHÔNG GIAN LÀM VIỆC</div>
       <NavLink id="home" page={page} />
-      <div className="sidebar-section-label">VẬN HÀNH</div>
-      {modules
-        .filter((x) => x.id !== "storage")
-        .map((m) => (
-          <NavLink
-            key={m.id}
-            id={m.id}
-            page={page}
-            pending={!isBusinessAvailable(m.id)}
-            onClick={() => mobile && setMenu(false)}
-          />
-        ))}
-      <div className="sidebar-section-label">
-        {privileged ? "QUẢN TRỊ" : "ĐỘI NGŨ"}
-      </div>
-      <NavLink id="users" page={page} />
-      <NavLink id="settings" page={page} />
-      {privileged && <NavLink id="audit" page={page} />}{" "}
-      {user!.role === "DEVELOPER" && <NavLink id="storage" page={page} />}
+      {[
+        { label: "Kinh doanh", ids: ["customers", "sales", "design"] },
+        {
+          label: "Sản xuất",
+          ids: [
+            "design-queue",
+            "production",
+            "plates",
+            "finishing",
+            "warehouse",
+            "shipping",
+          ],
+        },
+        {
+          label: privileged ? "Quản trị" : "Đội ngũ",
+          ids: ["reports", "users", "settings", "audit", "storage", "help"],
+        },
+      ].map(({ label, ids }) => {
+        const links = ids.filter((id) => visiblePages.includes(id));
+        if (!links.length) return null;
+        return (
+          <div key={label}>
+            <div className="sidebar-section-label">{label}</div>
+            {links.map((id) => (
+              <NavLink key={id} id={id} page={page} />
+            ))}
+          </div>
+        );
+      })}
     </>
   );
   return (
@@ -204,15 +174,6 @@ export function AppShell({
         </a>
         <nav aria-label="Điều hướng chính">{nav()}</nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-workshop">
-            <span className="workshop-mini">
-              {(settings?.shortName ?? "ĐD").slice(0, 2)}
-            </span>
-            <div>
-              <strong>{settings?.shortName ?? "ĐÔNG DƯƠNG"}</strong>
-              <span>{ROLE_LABELS[user!.role]}</span>
-            </div>
-          </div>
           <Button
             variant="ghost"
             className="collapse-button"
@@ -241,7 +202,7 @@ export function AppShell({
               <Menu />
             </Button>
             <div className="breadcrumb">
-              <span>Không gian làm việc</span>
+              <span>{settings?.shortName || "Không gian làm việc"}</span>
               <ChevronRight size={13} />
               <strong>{PAGE_LABELS[page] ?? "Phân hệ"}</strong>
             </div>
@@ -320,7 +281,7 @@ export function AppShell({
       </div>
       <MobileNavigation
         page={page}
-        main={modules[0]?.id}
+        main={WORKSPACE[user!.role].focus[0]}
         onMenu={() => setMenu(true)}
       />
       <ResponsiveDialog
@@ -330,7 +291,7 @@ export function AppShell({
         description="Chọn phân hệ hoặc truy cập tài khoản."
       >
         <nav className="mobile-menu" onClick={() => setMenu(false)}>
-          {nav(true)}
+          {nav()}
           <NavLink id="profile" page={page} />
           <button
             className="nav-link"
@@ -359,18 +320,17 @@ export function AppShell({
 function NavLink({
   id,
   page,
-  pending = false,
   onClick,
 }: {
   id: string;
   page: string;
-  pending?: boolean;
   onClick?: () => void;
 }) {
   const Icon = ICONS[id] ?? Layers3;
   return (
     <a
       href={`#${id}`}
+      aria-label={PAGE_LABELS[id]}
       onClick={onClick}
       className={cn("nav-link", page === id && "active")}
       aria-current={page === id ? "page" : undefined}
@@ -378,7 +338,6 @@ function NavLink({
     >
       <Icon size={18} />
       <span>{PAGE_LABELS[id]}</span>
-      {pending && <i className="pending-dot" title="Đang chuẩn bị" />}
     </a>
   );
 }

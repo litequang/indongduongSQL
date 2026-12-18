@@ -164,6 +164,15 @@ test.describe.serial("Phase 02B production workspaces", () => {
       .getByRole("button", { name: "Xem nháp đã lưu", exact: true })
       .click();
     runId = page.url().split("/").pop()!;
+    await page.goto("/#home");
+    await page.getByRole("link", { name: "Tạo lệnh sản xuất" }).click();
+    await expect(page.getByLabel("Tổng tờ in", { exact: true })).toHaveValue(
+      "0",
+    );
+    await expect(
+      page.getByLabel("Số lượng sản phẩm (túi)", { exact: true }),
+    ).toHaveCount(0);
+    await page.goto("/#production/" + runId);
     await page.reload();
     await expect(page.getByLabel("Tên lệnh", { exact: true })).toHaveValue(
       "Lệnh liên kết E2E",
@@ -350,6 +359,46 @@ test.describe.serial("Phase 02B production workspaces", () => {
       version: 1,
       requestId: randomUUID(),
     });
+  });
+  test("printer overview filters assigned work and opens the matching run", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page, "production_printer", "/#home");
+    const waiting = page.getByRole("button", { name: /^Chờ nhận lệnh/ });
+    const result = await page.request.get(
+      "/api/production-orders?status=WAITING_ACCEPTANCE&pageSize=1",
+    );
+    expect(result.ok()).toBe(true);
+    const { total } = await result.json();
+    expect(total).toBeGreaterThan(0);
+    await expect(waiting.locator("strong")).toHaveText(
+      total.toLocaleString("vi-VN"),
+    );
+    await expect(
+      page.getByRole("link", { name: "Tạo lệnh sản xuất" }),
+    ).toHaveCount(0);
+    await waiting.press("Enter");
+    await expect(waiting).toHaveAttribute("aria-pressed", "true");
+    const orders = page.locator(".recent-orders");
+    await expect(
+      orders.getByRole("heading", { name: "Chờ nhận lệnh" }),
+    ).toBeVisible();
+    const assigned = orders.locator('a[href="#production/' + waitingId + '"]');
+    await expect(assigned).toContainText("Chờ nhận lệnh");
+    await expect(
+      orders.locator('[data-status]:not([data-status="WAITING_ACCEPTANCE"])'),
+    ).toHaveCount(0);
+    await waiting.click();
+    await expect(waiting).toHaveAttribute("aria-pressed", "false");
+    await expect(
+      orders.getByRole("heading", { name: "Lệnh mới cập nhật" }),
+    ).toBeVisible();
+    await waiting.click();
+    await assigned.click();
+    await expect(
+      page.getByRole("button", { name: "Nhận lệnh", exact: true }),
+    ).toBeVisible();
   });
   test("a lost dispatch response keeps input and recovers the one official run without duplicate success", async ({
     page,
