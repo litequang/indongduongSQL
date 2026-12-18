@@ -2678,6 +2678,10 @@ kbd {
   overflow-x: auto;
   max-width: 100%;
 }
+.report-table:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
 .report-table table {
   width: 100%;
   border-collapse: collapse;

@@ -370,8 +370,13 @@ function ReportData({ report: r }: { report: ProductionReport }) {
         </div>
       </section>
       <section className="surface settings-section">
-        <h2>Chi tiết lệnh</h2>
-        <div className="report-table">
+        <h2 id="report-orders">Chi tiết lệnh</h2>
+        <div
+          className="report-table"
+          role="region"
+          aria-labelledby="report-orders"
+          tabIndex={0}
+        >
           <table>
             <caption>
               Sản lượng theo từng lệnh · cùng bộ lọc với biểu đồ
@@ -419,14 +424,19 @@ function ReportData({ report: r }: { report: ProductionReport }) {
       </section>
       {(["printer", "paper", "creator"] as const).map((d) => (
         <section className="surface settings-section" key={d}>
-          <h2>
+          <h2 id={"report-" + d}>
             {d === "printer"
               ? "Theo thợ in"
               : d === "paper"
                 ? "Theo giấy"
                 : "Theo người tạo"}
           </h2>
-          <div className="report-table">
+          <div
+            className="report-table"
+            role="region"
+            aria-labelledby={"report-" + d}
+            tabIndex={0}
+          >
             <table>
               <caption>
                 100 nhóm đầu theo tờ thực in; tổng toàn bộ ở trên
