@@ -16,7 +16,8 @@ Start with AGENTS.md, PROJECT_STATUS.md and HANDOFF.md. Feature coverage is auth
 | Shared role + DTO contracts / validation       | shared/contracts.ts, server/validation.ts                                           |
 | Browser boot / cache boundary                  | src/main.tsx, src/App.tsx, src/services/api.ts                                      |
 | Identity/config/polling                        | src/context/AuthContext.tsx, ConfigContext.tsx                                      |
-| UI shell/navigation/themes                     | src/components/AppShell.tsx, workspaces.ts, src/index.css                           |
+| UI shell/navigation/themes                     | src/components/AppShell.tsx, navigation.ts, workspaces.ts, src/index.css, src/styles/                           |
+| Workshop overview | DashboardOverview.tsx, production/ProductionOverview.tsx, public/press.svg |
 | Completed account/config screens               | LoginModal, BootstrapFirstRun, UserManagementModal, UserProfileModal, SettingsModal |
 | Reusable UI/table/state components             | src/components/ui, common.tsx, DataTable.tsx                                        |
 | Test/CI                                        | tests/unit, tests/integration, tests/e2e, .github/workflows/ci.yml                  |

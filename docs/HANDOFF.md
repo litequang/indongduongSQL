@@ -1,3 +1,17 @@
+# Bàn giao Cloud · Giao diện xưởng in
+
+Nhánh `codex/modern-workshop-ui` kế thừa bản SQL Phase 04 tại `35edbb2fc1f3778f561d7304399dfa872d6f265b`. Checkpoint giao diện `28d3672bf92d20ae3b1f0740f92001dabb4361eb`. Cloud làm việc riêng trên nhánh này, đã đẩy mã và bàn giao sau commit tài liệu. Chưa gộp main, chưa triển khai. Repo Firebase gốc chỉ dùng để đối chiếu.
+
+- `src/components/AuthLayout.tsx`, `LoginModal.tsx`, `public/icon.svg`, `public/press.svg` và `src/styles/auth.css` dùng chung nhận diện cho thiết lập, đăng nhập và tổng quan. Inter được đóng gói cục bộ trong PWA.
+- `AppShell.tsx`, `navigation.ts`, `workspaces.ts` và `src/index.css` gom menu theo công việc, điều chỉnh chữ, bảng, biểu mẫu và giao diện sáng/tối. Ô chọn ảnh co theo chiều rộng hộp thoại tạo mẫu trên điện thoại.
+- `DashboardOverview.tsx`, `production/ProductionOverview.tsx`, `production/Production.tsx` và `src/styles/overview.css` dùng API lệnh hiện có. Bốn bộ đếm phản ánh từng trạng thái trên toàn bộ thời gian theo phạm vi truy cập. Chọn lại thẻ để bỏ lọc. Danh sách trang chủ giới hạn năm lệnh mới cập nhật. Tổng các thẻ không đại diện cho toàn bộ lệnh.
+- `src/App.tsx` xóa lựa chọn tạm của hàng đợi thiết kế khi rời trang soạn. Nháp đã lưu vẫn ở SQL. `production/QuickComposer.tsx` chia nhóm thông tin và tách rõ lưu nháp với gửi thợ. `Reports.tsx` cập nhật bộ lọc, số liệu và biểu đồ. Kiểm thử mới trong `tests/e2e/phase-02b.spec.ts`.
+- Không đổi máy chủ, quyền, API, cơ sở dữ liệu hay migration. Đã chạy schema 001–008 trên MariaDB thử riêng. Môi trường Cloud dùng Node 22.22.2, npm 10.9.7, MariaDB 11.4.14 và Chromium. Xem [TEST_REPORT](TEST_REPORT.md) để biết kết quả và giới hạn.
+
+Khi tiếp nhận trên PC, chạy `git fetch origin`, `git status --short` và kiểm tra nhánh trước khi chuyển sang `codex/modern-workshop-ui`. Chạy `npm ci` để có phông chữ mới. Giữ cấu hình riêng trên PC. Làm theo README cho cơ sở dữ liệu cục bộ rồi chạy `npm run dev`. Kiểm tra `#home`, `#production`, `#production/new` và `#reports` với từng vai trò. Nghiệm thu điện thoại thật, R2 và hosting vẫn cần môi trường riêng. Phase 05 chưa triển khai.
+
+---
+
 # Bàn giao PC / Cloud — Phase 04
 
 PC, 27/11/2026. Nhánh **codex/phase-04-parity-cleanup**, base Phase 03 **aacd3fb329a8f0828df6a3b71316b33746968310**. Checkpoint code đã push và kiểm thử: **7a8750a6009a977a0b74c5779e37b255db46fdbf**. Commit bàn giao chỉ sửa tài liệu, tham chiếu SHA code đi trước này. PC là writer duy nhất, không dùng agent song song; giải phóng ownership sau commit bàn giao. Không merge main/PR, không sửa repo Firebase gốc/Thờ Phượng Pro, không deploy.

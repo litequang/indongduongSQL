@@ -4,6 +4,7 @@ Canonical scope inventory through Phase 04. Defined SQL workflows and source opt
 
 | Feature / source owner               | Required invariant                                                                                          | SQL phase | Status                                                    |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------- |
+| Workshop UI refresh | Role-aware shortcuts, assignment-scoped status filters, current orders, distinct sheet and product units, light/dark responsive reports | Post-04 | Implemented on codex/modern-workshop-ui. See TEST_REPORT.md for validation. |
 | Login/AuthContext, LoginModal        | Server identity, no PIN fallback or token localStorage                                                      | 01        | CORE_VERIFIED                                             |
 | First run / BootstrapFirstRun        | One Developer; secret; race-safe; never anonymous takeover                                                  | 01        | CORE_VERIFIED                                             |
 | Staff / provisioning service         | 8 roles; Admin cannot administer Admin/Developer                                                            | 01        | CORE_VERIFIED                                             |

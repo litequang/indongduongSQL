@@ -1,3 +1,9 @@
+# Cloud · Workshop interface refresh
+
+Branch `codex/modern-workshop-ui` builds on the SQL Phase 04 handoff `35edbb2`. Tested UI checkpoint `28d3672bf92d20ae3b1f0740f92001dabb4361eb` includes the shared visual system, locally packaged Vietnamese typography, print artwork, navigation, production overview, grouped composer and report UI. No SQL or backend change. See [HANDOFF](HANDOFF.md) and [test evidence](TEST_REPORT.md). Main and deployment remain unchanged.
+
+---
+
 # Project status
 
 PC, 2026-11-27. Branch `codex/phase-04-parity-cleanup` starts at Phase 03 handoff `aacd3fb329a8f0828df6a3b71316b33746968310`, tested inherited code `9231886544ec92415e7d9b8dce36f070a76c2489`. The owner authorized Phase 04 with the next-task request; the earlier explicit local-testing choice while no R2 dev bucket exists remains in force. Phase 00 through local Phase 03 are inherited. Current tested code is **7a8750a6009a977a0b74c5779e37b255db46fdbf**; remote CI and cross-environment evidence are recorded in [HANDOFF.md](HANDOFF.md) by the following documentation checkpoint; [TEST_REPORT.md](TEST_REPORT.md) indexes executed evidence.
