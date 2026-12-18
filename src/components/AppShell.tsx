@@ -169,7 +169,11 @@ export function AppShell({
         Bỏ qua điều hướng
       </a>
       <aside className="desktop-sidebar">
-        <a href="#home" className="sidebar-brand">
+        <a
+          href="#home"
+          className="sidebar-brand"
+          aria-label="Đông Dương · Trang chủ"
+        >
           <Brand />
         </a>
         <nav aria-label="Điều hướng chính">{nav()}</nav>
