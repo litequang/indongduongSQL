@@ -322,14 +322,193 @@
   background: #ffedd4;
   color: #873600;
 }
-.composer #quick-details .technical-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 174px), 1fr));
-  gap: 10px 12px;
-}
 .composer #quick-details .production-form {
-  padding: 16px;
+  padding: 14px 16px;
   gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
 }
-.composer #quick-details .production-form h2 {
-  margin-bottom: 0;
+.composer #quick-details h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.qp-detail-head,
+.qp-tools,
+.qp-tools label,
+.qp-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qp-detail-head,
+.qp-tools {
+  flex-wrap: wrap;
+}
+.qp-detail-head {
+  justify-content: space-between;
+}
+.qp-tools label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-right: 5px;
+}
+.qp-tools [data-slot="button"] {
+  font-size: 12px;
+  height: 32px;
+  padding: 0 10px;
+}
+.qp-tools label:has(:checked) {
+  color: var(--destructive);
+}
+.qp-specs,
+.qp-assignment,
+.qp-conditions,
+#quick-details .production-item .form-grid {
+  display: grid;
+  gap: 9px 10px;
+  min-width: 0;
+}
+.qp-specs {
+  grid-template-columns: 2fr 1fr 1fr 0.85fr 1.45fr 1fr;
+}
+.qp-assignment {
+  grid-template-columns: 1.45fr 1fr 1fr 1.12fr 1.32fr 1.55fr;
+}
+.qp-conditions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+#quick-details .form-field {
+  gap: 4px;
+}
+#quick-details .form-field label {
+  line-height: 16px;
+}
+#quick-details .form-field :is(input, select, textarea) {
+  height: 35px;
+  min-height: 35px;
+  padding: 6px 9px;
+  font-size: 13px;
+  min-width: 0;
+  width: 100%;
+  line-height: 21px;
+}
+#quick-details .form-field select {
+  padding-right: 22px;
+  text-overflow: ellipsis;
+}
+#quick-details .form-field textarea {
+  resize: vertical;
+  field-sizing: content;
+}
+#quick-details .form-field textarea:focus {
+  height: auto;
+  max-height: 130px;
+}
+.qp-size {
+  gap: 4px;
+  color: var(--muted-foreground);
+}
+#quick-details .production-item {
+  padding: 10px;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#quick-details .production-item .form-grid {
+  grid-template-columns: 1.3fr 1fr 1.4fr 1.3fr;
+}
+#quick-details .production-item select {
+  min-width: 0;
+  max-width: 100%;
+}
+#quick-details .qp-layout .image-attachment {
+  padding: 8px;
+  gap: 6px;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  font-size: 12px;
+}
+#quick-details .image-attachment > :not(label, input) {
+  grid-column: 1/-1;
+}
+#quick-details .image-attachment .dialog-actions {
+  margin: 0;
+  gap: 6px;
+}
+#quick-details .image-attachment [data-slot="button"] {
+  min-height: 30px;
+  font-size: 12px;
+}
+@container (max-width:879px) {
+  .qp-specs,
+  .qp-assignment {
+    grid-template-columns: 1.4fr 1fr 1fr;
+  }
+  #quick-details .production-item .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:539px) {
+  .composer #quick-details .production-form {
+    padding: 12px;
+  }
+  .qp-specs,
+  .qp-assignment {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qp-specs {
+    grid-template-columns: 1.35fr 1fr;
+  }
+  #quick-details .form-field :is(input, select, textarea) {
+    height: 40px;
+    min-height: 40px;
+    font-size: 16px;
+  }
+  #quick-details .qp-layout .image-attachment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #quick-details .production-allocation {
+    grid-template-columns: minmax(0, 1fr) 95px;
+  }
+  #quick-details .production-allocation > button {
+    grid-column: 1/-1;
+  }
+  .qp-tools {
+    width: 100%;
+  }
+  .qp-tools label {
+    width: 100%;
+  }
+  .qp-tools [data-slot="button"] {
+    flex: auto;
+    height: 36px;
+  }
+}
+
+.qp-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.qp-item-actions label {
+  align-items: center;
+}
+.qp-item-actions select {
+  flex: 1 1 185px;
+  width: auto;
+}
+@container (min-width:880px) {
+  #quick-details .qp-layout .image-attachment {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  }
+  #quick-details .image-attachment > .dialog-actions {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  #quick-details .image-attachment > .private-image {
+    grid-column: 1/-1;
+    grid-row: 2;
+    max-height: 110px;
+  }
 }

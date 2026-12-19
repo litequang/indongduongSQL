@@ -12,8 +12,6 @@ import {
   Settings2,
   Package,
   Layers,
-  MessagesSquare,
-  Info,
 } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -713,12 +711,49 @@ export function QuickComposer({
           {notice && <p role="status">{notice}</p>}
           <div id="quick-details" hidden={!expanded}>
             <section className="surface production-form form-stack">
-              <h2>
-                <Settings2 />
-                Thông số in và phân công
-              </h2>
-              <div className="form-grid technical-grid">
-                {" "}
+              <header className="qp-detail-head">
+                <h2>
+                  <Settings2 />
+                  Thông số in và phân công
+                </h2>
+                <div className="qp-tools">
+                  <label className="flex gap-2">
+                    <input
+                      type="checkbox"
+                      checked={input.isUrgent}
+                      onChange={(e) => field("isUrgent", e.target.checked)}
+                    />
+                    Lệnh khẩn
+                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={input.items.length >= 30}
+                    onClick={addProduct}
+                  >
+                    <Package size={15} /> Thêm sản phẩm
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={input.printImages.length >= 30}
+                    onClick={() =>
+                      field("printImages", [
+                        ...input.printImages,
+                        {
+                          id: crypto.randomUUID(),
+                          label: "Bình bài " + (input.printImages.length + 1),
+                          note: "",
+                          sheetCount: 0,
+                        },
+                      ])
+                    }
+                  >
+                    <Layers size={15} /> Thêm bình bài
+                  </Button>
+                </div>
+              </header>
+              <div className="qp-specs">
                 <FormField id="prod-title" label="Tên lệnh">
                   <Input
                     id="prod-title"
@@ -728,44 +763,6 @@ export function QuickComposer({
                     onChange={(e) => field("title", e.target.value)}
                   />
                 </FormField>
-                {(
-                  [
-                    "paperType",
-                    "paperGsm",
-                    "paperWidth",
-                    "paperHeight",
-                    "color",
-                    "machine",
-                  ] as const
-                ).map((key, n) => (
-                  <FormField
-                    key={key}
-                    id={"prod-" + key}
-                    label={
-                      [
-                        "Loại giấy",
-                        "Định lượng",
-                        "Khổ rộng",
-                        "Khổ dài",
-                        "Màu in",
-                        "Máy in",
-                      ][n]
-                    }
-                  >
-                    <Input
-                      id={"prod-" + key}
-                      maxLength={
-                        key === "paperType" ||
-                        key === "color" ||
-                        key === "machine"
-                          ? 100
-                          : 60
-                      }
-                      value={input[key]}
-                      onChange={(e) => field(key, e.target.value)}
-                    />
-                  </FormField>
-                ))}
                 <FormField id="prod-sheets" label="Tổng tờ in">
                   <Input
                     id="prod-sheets"
@@ -778,13 +775,59 @@ export function QuickComposer({
                     }
                   />
                 </FormField>
+
+                <FormField
+                  id="prod-paperType"
+                  label="Loại giấy"
+                  maxLength={100}
+                  value={input.paperType}
+                  onChange={(e) => field("paperType", e.target.value)}
+                />
+                <FormField
+                  id="prod-paperGsm"
+                  label="Định lượng"
+                  maxLength={60}
+                  value={input.paperGsm}
+                  onChange={(e) => field("paperGsm", e.target.value)}
+                />
+                <div className="form-field">
+                  <label htmlFor="prod-paperWidth">Khổ giấy (cm)</label>
+                  <div className="qp-size">
+                    <Input
+                      id="prod-paperWidth"
+                      aria-label="Khổ rộng"
+                      placeholder="Rộng"
+                      maxLength={60}
+                      value={input.paperWidth}
+                      onChange={(e) => field("paperWidth", e.target.value)}
+                    />
+                    <span aria-hidden="true">×</span>
+                    <Input
+                      id="prod-paperHeight"
+                      aria-label="Khổ dài"
+                      placeholder="Dài"
+                      maxLength={60}
+                      value={input.paperHeight}
+                      onChange={(e) => field("paperHeight", e.target.value)}
+                    />
+                  </div>
+                </div>
+                <FormField
+                  id="prod-color"
+                  label="Màu in"
+                  maxLength={100}
+                  value={input.color}
+                  onChange={(e) => field("color", e.target.value)}
+                />
+              </div>
+              <div className="qp-assignment">
                 <FormField id="prod-printer" label="Thợ in">
                   <select
                     id="prod-printer"
                     value={input.printerId ?? ""}
                     onChange={(e) => field("printerId", e.target.value || null)}
                   >
-                    <option value="">Chưa phân công</option>
+                    <option value="">Chọn thợ in</option>
                     {users.data?.items
                       .filter((u) => u.role === "PRINTER")
                       .map((u) => (
@@ -794,6 +837,13 @@ export function QuickComposer({
                       ))}
                   </select>
                 </FormField>
+                <FormField
+                  id="prod-machine"
+                  label="Máy in"
+                  maxLength={100}
+                  value={input.machine}
+                  onChange={(e) => field("machine", e.target.value)}
+                />
                 <FormField id="prod-plate" label="Loại kẽm">
                   <select
                     id="prod-plate"
@@ -837,380 +887,348 @@ export function QuickComposer({
                     <option value="REPRINT">In lại thay thế</option>
                   </select>
                 </FormField>
-                {input.runKind !== "NORMAL" && (
-                  <>
-                    <FormField id="prod-source" label="Lệnh gốc">
-                      <select
-                        id="prod-source"
-                        required
-                        value={input.sourceOrderId ?? ""}
-                        onChange={(e) =>
-                          field("sourceOrderId", e.target.value || null)
-                        }
-                      >
-                        <option value="">Chọn lệnh gốc</option>
-                        {sources.data?.items
-                          .filter(
-                            (o) =>
-                              o.status !== "DRAFT" && o.status !== "CANCELLED",
-                          )
-                          .map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.code} · {o.title}
-                            </option>
-                          ))}
-                      </select>
-                    </FormField>
-                    <FormField
-                      id="prod-run-reason"
-                      label="Lý do in lại / bổ sung"
-                    >
-                      <Input
-                        id="prod-run-reason"
-                        required
-                        maxLength={500}
-                        value={input.runReason}
-                        onChange={(e) => field("runReason", e.target.value)}
-                      />
-                    </FormField>
-                  </>
-                )}
-              </div>
-              <label className="flex gap-2">
-                <input
-                  type="checkbox"
-                  checked={input.isUrgent}
-                  onChange={(e) => field("isUrgent", e.target.checked)}
-                />
-                Lệnh khẩn
-              </label>
-              {input.isUrgent && (
-                <FormField id="prod-urgent-reason" label="Lý do ưu tiên">
-                  <Input
-                    id="prod-urgent-reason"
-                    maxLength={500}
-                    value={input.urgentReason}
-                    onChange={(e) => field("urgentReason", e.target.value)}
-                  />
-                </FormField>
-              )}
-            </section>
-            <section className="surface production-form form-stack">
-              <h2>
-                <Package />
-                Sản phẩm · đơn vị túi
-              </h2>
-              <p className="production-hint">
-                Lệnh độc lập có thể không gắn đơn bán hàng. Liên kết truy xuất
-                có số lượng 0 không được tính vào sản lượng. In lại nên tạo từ
-                chi tiết lệnh gốc để giữ phân bổ nguồn.
-              </p>
-              {input.items.map((item, index) => (
-                <fieldset className="production-item form-stack" key={item.id}>
-                  <legend>Sản phẩm {index + 1}</legend>
-                  <div className="form-grid">
-                    <FormField id={"item-name-" + index} label="Tên sản phẩm">
-                      <Input
-                        id={"item-name-" + index}
-                        required
-                        maxLength={150}
-                        value={item.productName}
-                        onChange={(e) =>
-                          updateItem(index, { productName: e.target.value })
-                        }
-                      />
-                    </FormField>
-                    <FormField
-                      id={"item-quantity-" + index}
-                      label="Số lượng sản phẩm (túi)"
-                    >
-                      <Input
-                        id={"item-quantity-" + index}
-                        type="number"
-                        min={0}
-                        max={1000000000}
-                        value={item.quantity}
-                        onChange={(e) =>
-                          updateItem(index, {
-                            quantity: Number(e.target.value),
-                          })
-                        }
-                      />
-                    </FormField>
-                    <FormField
-                      id={"item-source-" + index}
-                      label="Lấy sản phẩm bán hàng"
-                    >
-                      <select
-                        id={"item-source-" + index}
-                        value=""
-                        onChange={(e) => selectSource(index, e.target.value)}
-                      >
-                        <option value="">Chọn để thay liên kết dòng này</option>
-                        {queue.data?.items
-                          .filter((i) => i.remainingQuantity > 0)
-                          .map((i) => (
-                            <option key={i.id} value={i.id}>
-                              {i.salesCode} · {i.productName} ·{" "}
-                              {i.remainingQuantity} túi
-                            </option>
-                          ))}
-                      </select>
-                    </FormField>
-                    <FormField
-                      id={"item-note-" + index}
-                      label="Ghi chú sản phẩm"
-                    >
-                      <Input
-                        id={"item-note-" + index}
-                        maxLength={1000}
-                        value={item.note}
-                        onChange={(e) =>
-                          updateItem(index, { note: e.target.value })
-                        }
-                      />
-                    </FormField>
-                  </div>
-                  <label className="flex gap-2">
-                    <input
-                      type="checkbox"
-                      checked={item.requiresFinishing}
-                      onChange={(e) =>
-                        updateItem(index, {
-                          requiresFinishing: e.target.checked,
-                        })
-                      }
-                    />
-                    Yêu cầu gia công (sản phẩm bán hàng giữ cờ đã chốt)
-                  </label>
-                  {item.allocations.map((a, ai) => (
-                    <div className="production-allocation" key={a.id}>
-                      <span>
-                        {draft?.allocations.find((v) => v.id === a.id)
-                          ?.salesCode ??
-                          queue.data?.items.find((i) => i.id === a.salesItemId)
-                            ?.salesCode ??
-                          "Sản phẩm nguồn"}{" "}
-                        ·{" "}
-                        {a.kind === "REPRINT"
-                          ? "In lại thay thế"
-                          : a.kind === "TRACE"
-                            ? "Chỉ truy xuất"
-                            : "Phân bổ sản lượng"}
-                      </span>
-                      <Input
-                        aria-label={`Phân bổ túi ${index + 1}.${ai + 1}`}
-                        type="number"
-                        min={a.kind === "TRACE" ? 0 : 1}
-                        max={1000000000}
-                        disabled={a.kind === "TRACE"}
-                        value={a.quantity}
-                        onChange={(e) =>
-                          updateItem(index, {
-                            allocations: item.allocations.map((v, n) =>
-                              n === ai
-                                ? { ...v, quantity: Number(e.target.value) }
-                                : v,
-                            ),
-                          })
-                        }
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() =>
-                          updateItem(index, {
-                            allocations: item.allocations.filter(
-                              (v) => v.id !== a.id,
-                            ),
-                          })
-                        }
-                      >
-                        Bỏ liên kết
-                      </Button>
-                    </div>
-                  ))}
-                  <div className="flex flex-wrap gap-2">
-                    <select
-                      aria-label={"Ghép thêm sản phẩm " + (index + 1)}
-                      value=""
-                      onChange={(e) => {
-                        const s = queue.data?.items.find(
-                          (i) => i.id === e.target.value,
-                        );
-                        if (s)
-                          updateItem(index, {
-                            quantity: item.quantity + s.remainingQuantity,
-                            allocations: [
-                              ...item.allocations,
-                              {
-                                id: crypto.randomUUID(),
-                                salesItemId: s.id,
-                                quantity: s.remainingQuantity,
-                                kind: "OUTPUT",
-                                sourceAllocationId: null,
-                              },
-                            ],
-                          });
-                      }}
-                    >
-                      <option value="">Ghép thêm nguồn sản phẩm</option>
-                      {queue.data?.items
-                        .filter(
-                          (i) =>
-                            i.remainingQuantity > 0 &&
-                            !item.allocations.some(
-                              (a) => a.salesItemId === i.id,
-                            ),
-                        )
-                        .map((i) => (
-                          <option key={i.id} value={i.id}>
-                            {i.salesCode} · {i.productName}
-                          </option>
-                        ))}
-                    </select>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() =>
-                        field(
-                          "items",
-                          input.items.filter((i) => i.id !== item.id),
-                        )
-                      }
-                    >
-                      Bỏ sản phẩm
-                    </Button>
-                  </div>
-                </fieldset>
-              ))}
-              <div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={input.items.length >= 30}
-                  onClick={addProduct}
-                >
-                  Thêm sản phẩm
-                </Button>
-              </div>
-            </section>
-            <section className="surface production-form form-stack">
-              <h2>
-                <Layers />
-                Bình bài kỹ thuật · đơn vị tờ
-              </h2>
-              {input.printImages.map((i, index) => (
-                <div key={i.id} className="production-allocation">
-                  <Input
-                    aria-label={"Tên bình bài " + (index + 1)}
-                    maxLength={150}
-                    value={i.label}
-                    onChange={(e) =>
-                      field(
-                        "printImages",
-                        input.printImages.map((v) =>
-                          v.id === i.id ? { ...v, label: e.target.value } : v,
-                        ),
-                      )
-                    }
-                  />
-                  <Input
-                    aria-label={"Tờ bình bài " + (index + 1)}
-                    type="number"
-                    min={0}
-                    max={1000000000}
-                    value={i.sheetCount}
-                    onChange={(e) =>
-                      field(
-                        "printImages",
-                        input.printImages.map((v) =>
-                          v.id === i.id
-                            ? { ...v, sheetCount: Number(e.target.value) }
-                            : v,
-                        ),
-                      )
-                    }
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => removeImage(i.id)}
-                  >
-                    Bỏ bình bài
-                  </Button>
-                  <ImageAttachment
-                    uploadRef={(handle) => {
-                      if (handle) attachments.current.set(i.id, handle);
-                      else attachments.current.delete(i.id);
-                    }}
-                    initialFile={files[i.id]}
-                    onFileChange={(file) =>
-                      setFiles((prev) => {
-                        const next = { ...prev };
-                        if (file) next[i.id] = file;
-                        else delete next[i.id];
-                        return next;
-                      })
-                    }
-                    targetType="PRODUCTION"
-                    targetId={id}
-                    slot={i.id}
-                    value={i.imageRegistryId}
-                    onChange={(imageRegistryId) => {
-                      setNotice("");
-                      setInput((current) => ({
-                        ...current,
-                        printImages: current.printImages.map((v) =>
-                          v.id === i.id ? { ...v, imageRegistryId } : v,
-                        ),
-                      }));
-                    }}
-                  />
-                </div>
-              ))}
-              <div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={input.printImages.length >= 30}
-                  onClick={() =>
-                    field("printImages", [
-                      ...input.printImages,
-                      {
-                        id: crypto.randomUUID(),
-                        label: "Bình bài " + (input.printImages.length + 1),
-                        note: "",
-                        sheetCount: 0,
-                      },
-                    ])
-                  }
-                >
-                  Thêm bình bài
-                </Button>
-              </div>
-              <p className="draft-info">
-                <Info size={17} />
-                Ảnh chỉ gắn vào lệnh khi lưu nháp. Nháp ảnh thiết bị được xóa
-                khi đăng xuất.
-              </p>
-            </section>
-            <section className="surface production-form form-stack">
-              <h2>
-                <MessagesSquare />
-                Ghi chú và bàn giao
-              </h2>
-              <div className="form-grid">
                 <FormField id="prod-note" label="Ghi chú lệnh">
                   <textarea
                     id="prod-note"
-                    rows={2}
+                    rows={1}
                     maxLength={1000}
                     value={input.note}
                     onChange={(e) => field("note", e.target.value)}
                   />
                 </FormField>
               </div>
+              {(input.isUrgent || input.runKind !== "NORMAL") && (
+                <div className="qp-conditions">
+                  {input.runKind !== "NORMAL" && (
+                    <>
+                      <FormField id="prod-source" label="Lệnh gốc">
+                        <select
+                          id="prod-source"
+                          required
+                          value={input.sourceOrderId ?? ""}
+                          onChange={(e) =>
+                            field("sourceOrderId", e.target.value || null)
+                          }
+                        >
+                          <option value="">Chọn lệnh gốc</option>
+                          {sources.data?.items
+                            .filter(
+                              (o) =>
+                                o.status !== "DRAFT" &&
+                                o.status !== "CANCELLED",
+                            )
+                            .map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.code} · {o.title}
+                              </option>
+                            ))}
+                        </select>
+                      </FormField>
+                      <FormField
+                        id="prod-run-reason"
+                        label="Lý do in lại / bổ sung"
+                      >
+                        <Input
+                          id="prod-run-reason"
+                          required
+                          maxLength={500}
+                          value={input.runReason}
+                          onChange={(e) => field("runReason", e.target.value)}
+                        />
+                      </FormField>
+                    </>
+                  )}
+                  {input.isUrgent && (
+                    <FormField id="prod-urgent-reason" label="Lý do ưu tiên">
+                      <Input
+                        id="prod-urgent-reason"
+                        maxLength={500}
+                        value={input.urgentReason}
+                        onChange={(e) => field("urgentReason", e.target.value)}
+                      />
+                    </FormField>
+                  )}
+                </div>
+              )}
+              {input.items.length > 0 && (
+                <>
+                  <p className="production-hint">
+                    Số lượng sản phẩm tính theo túi. Liên kết truy xuất 0 túi
+                    không tính vào sản lượng. Khi in lại, tạo từ lệnh gốc để giữ
+                    phân bổ.
+                  </p>
+                  {input.items.map((item, index) => (
+                    <fieldset
+                      className="production-item form-stack"
+                      key={item.id}
+                    >
+                      <legend>Sản phẩm {index + 1}</legend>
+                      <div className="form-grid">
+                        <FormField
+                          id={"item-name-" + index}
+                          label="Tên sản phẩm"
+                        >
+                          <Input
+                            id={"item-name-" + index}
+                            required
+                            maxLength={150}
+                            value={item.productName}
+                            onChange={(e) =>
+                              updateItem(index, { productName: e.target.value })
+                            }
+                          />
+                        </FormField>
+                        <FormField
+                          id={"item-quantity-" + index}
+                          label="Số lượng sản phẩm (túi)"
+                        >
+                          <Input
+                            id={"item-quantity-" + index}
+                            type="number"
+                            min={0}
+                            max={1000000000}
+                            value={item.quantity}
+                            onChange={(e) =>
+                              updateItem(index, {
+                                quantity: Number(e.target.value),
+                              })
+                            }
+                          />
+                        </FormField>
+                        <FormField
+                          id={"item-source-" + index}
+                          label="Lấy sản phẩm bán hàng"
+                        >
+                          <select
+                            id={"item-source-" + index}
+                            value=""
+                            onChange={(e) =>
+                              selectSource(index, e.target.value)
+                            }
+                          >
+                            <option value="">
+                              Chọn để thay liên kết dòng này
+                            </option>
+                            {queue.data?.items
+                              .filter((i) => i.remainingQuantity > 0)
+                              .map((i) => (
+                                <option key={i.id} value={i.id}>
+                                  {i.salesCode} · {i.productName} ·{" "}
+                                  {i.remainingQuantity} túi
+                                </option>
+                              ))}
+                          </select>
+                        </FormField>
+                        <FormField
+                          id={"item-note-" + index}
+                          label="Ghi chú sản phẩm"
+                        >
+                          <Input
+                            id={"item-note-" + index}
+                            maxLength={1000}
+                            value={item.note}
+                            onChange={(e) =>
+                              updateItem(index, { note: e.target.value })
+                            }
+                          />
+                        </FormField>
+                      </div>
+                      {item.allocations.map((a, ai) => (
+                        <div className="production-allocation" key={a.id}>
+                          <span>
+                            {draft?.allocations.find((v) => v.id === a.id)
+                              ?.salesCode ??
+                              queue.data?.items.find(
+                                (i) => i.id === a.salesItemId,
+                              )?.salesCode ??
+                              "Sản phẩm nguồn"}{" "}
+                            ·{" "}
+                            {a.kind === "REPRINT"
+                              ? "In lại thay thế"
+                              : a.kind === "TRACE"
+                                ? "Chỉ truy xuất"
+                                : "Phân bổ sản lượng"}
+                          </span>
+                          <Input
+                            aria-label={`Phân bổ túi ${index + 1}.${ai + 1}`}
+                            type="number"
+                            min={a.kind === "TRACE" ? 0 : 1}
+                            max={1000000000}
+                            disabled={a.kind === "TRACE"}
+                            value={a.quantity}
+                            onChange={(e) =>
+                              updateItem(index, {
+                                allocations: item.allocations.map((v, n) =>
+                                  n === ai
+                                    ? { ...v, quantity: Number(e.target.value) }
+                                    : v,
+                                ),
+                              })
+                            }
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() =>
+                              updateItem(index, {
+                                allocations: item.allocations.filter(
+                                  (v) => v.id !== a.id,
+                                ),
+                              })
+                            }
+                          >
+                            Bỏ liên kết
+                          </Button>
+                        </div>
+                      ))}
+                      <div className="qp-item-actions">
+                        {" "}
+                        <label className="flex gap-2">
+                          <input
+                            type="checkbox"
+                            checked={item.requiresFinishing}
+                            onChange={(e) =>
+                              updateItem(index, {
+                                requiresFinishing: e.target.checked,
+                              })
+                            }
+                          />
+                          Yêu cầu gia công (sản phẩm bán hàng giữ cờ đã chốt)
+                        </label>
+                        <select
+                          aria-label={"Ghép thêm sản phẩm " + (index + 1)}
+                          value=""
+                          onChange={(e) => {
+                            const s = queue.data?.items.find(
+                              (i) => i.id === e.target.value,
+                            );
+                            if (s)
+                              updateItem(index, {
+                                quantity: item.quantity + s.remainingQuantity,
+                                allocations: [
+                                  ...item.allocations,
+                                  {
+                                    id: crypto.randomUUID(),
+                                    salesItemId: s.id,
+                                    quantity: s.remainingQuantity,
+                                    kind: "OUTPUT",
+                                    sourceAllocationId: null,
+                                  },
+                                ],
+                              });
+                          }}
+                        >
+                          <option value="">Ghép thêm nguồn sản phẩm</option>
+                          {queue.data?.items
+                            .filter(
+                              (i) =>
+                                i.remainingQuantity > 0 &&
+                                !item.allocations.some(
+                                  (a) => a.salesItemId === i.id,
+                                ),
+                            )
+                            .map((i) => (
+                              <option key={i.id} value={i.id}>
+                                {i.salesCode} · {i.productName}
+                              </option>
+                            ))}
+                        </select>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            field(
+                              "items",
+                              input.items.filter((i) => i.id !== item.id),
+                            )
+                          }
+                        >
+                          Bỏ sản phẩm
+                        </Button>
+                      </div>
+                    </fieldset>
+                  ))}
+                </>
+              )}
+              {input.printImages.length > 0 && (
+                <>
+                  <h2>
+                    <Layers />
+                    Bình bài · số tờ in
+                  </h2>
+                  {input.printImages.map((i, index) => (
+                    <div key={i.id} className="production-allocation qp-layout">
+                      <Input
+                        aria-label={"Tên bình bài " + (index + 1)}
+                        maxLength={150}
+                        value={i.label}
+                        onChange={(e) =>
+                          field(
+                            "printImages",
+                            input.printImages.map((v) =>
+                              v.id === i.id
+                                ? { ...v, label: e.target.value }
+                                : v,
+                            ),
+                          )
+                        }
+                      />
+                      <Input
+                        aria-label={"Tờ bình bài " + (index + 1)}
+                        type="number"
+                        min={0}
+                        max={1000000000}
+                        value={i.sheetCount}
+                        onChange={(e) =>
+                          field(
+                            "printImages",
+                            input.printImages.map((v) =>
+                              v.id === i.id
+                                ? { ...v, sheetCount: Number(e.target.value) }
+                                : v,
+                            ),
+                          )
+                        }
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => removeImage(i.id)}
+                      >
+                        Bỏ bình bài
+                      </Button>
+                      <ImageAttachment
+                        uploadRef={(handle) => {
+                          if (handle) attachments.current.set(i.id, handle);
+                          else attachments.current.delete(i.id);
+                        }}
+                        initialFile={files[i.id]}
+                        onFileChange={(file) =>
+                          setFiles((prev) => {
+                            const next = { ...prev };
+                            if (file) next[i.id] = file;
+                            else delete next[i.id];
+                            return next;
+                          })
+                        }
+                        targetType="PRODUCTION"
+                        targetId={id}
+                        slot={i.id}
+                        value={i.imageRegistryId}
+                        onChange={(imageRegistryId) => {
+                          setNotice("");
+                          setInput((current) => ({
+                            ...current,
+                            printImages: current.printImages.map((v) =>
+                              v.id === i.id ? { ...v, imageRegistryId } : v,
+                            ),
+                          }));
+                        }}
+                      />
+                    </div>
+                  ))}
+                </>
+              )}
             </section>
           </div>
         </fieldset>

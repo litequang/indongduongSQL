@@ -129,6 +129,19 @@ test.describe.serial("Phase 02B production workspaces", () => {
     await expect(page.locator("#prod-reference")).toHaveValue("SAPO-9821");
     await expect(page.locator("#prod-tags")).toHaveValue(/banhmi/);
     await page.getByRole("button", { name: "2.600 tờ", exact: true }).click();
+    const details = page.locator("#quick-details");
+    await expect(details).toBeVisible();
+    expect(
+      await details.evaluate(
+        (el) =>
+          new Set(
+            Array.from(
+              el.querySelectorAll(".form-field"),
+              (field) => field.getBoundingClientRect().top,
+            ),
+          ).size,
+      ),
+    ).toBe(2);
     await page.locator("#prod-color").fill("Đỏ");
     await text.fill("Duplex 250 25×48 1.500 tờ xanh @Thoin");
     await expect(page.locator("#prod-sheets")).toHaveValue("1500");
