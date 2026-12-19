@@ -1,3 +1,11 @@
+# Cloud · Đồng bộ màu ra lệnh in nhanh
+
+`codex/quick-print-colors` · `9c5ed50dde56f5208ba17588c1c2f31bdc0b9f98`
+
+Đã đồng bộ màu giao diện Ra lệnh sản xuất siêu tốc với ứng dụng. Giữ nguyên bố cục, logic gửi lệnh và migration 001–009. Chưa triển khai.
+
+---
+
 # Cloud · Tùy chỉnh lệnh in gọn hơn
 
 `codex/compact-print-details` · `f4fbe977450b7bbfb0a6e84f9584ba5f8228a1a8`

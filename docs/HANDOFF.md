@@ -1,3 +1,11 @@
+# Cloud · Đồng bộ màu ra lệnh in nhanh
+
+`codex/quick-print-colors` · `9c5ed50dde56f5208ba17588c1c2f31bdc0b9f98`
+
+Từ codex/compact-print-details (debfcb7). Đã sửa src/styles/quick-print.css và tạo lại docs/downloads/indongduongSQL-hawkhost.zip. Xem TEST_REPORT. Bước tiếp theo trên máy thử có MariaDB là chạy npm run test:e2e -- phase-02b.spec.ts trước khi duyệt triển khai.
+
+---
+
 # Cloud · Tùy chỉnh lệnh in gọn hơn
 
 `codex/compact-print-details` · `f4fbe977450b7bbfb0a6e84f9584ba5f8228a1a8`

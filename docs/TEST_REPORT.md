@@ -1,3 +1,11 @@
+# Cloud · Đồng bộ màu ra lệnh in nhanh
+
+`codex/quick-print-colors` · `9c5ed50dde56f5208ba17588c1c2f31bdc0b9f98`
+
+Linux, Node 22.22.2, npm 10.9.7. Mã thoát 0 cho npm ci, npm run build, npm run check:runtime, npm run typecheck, npm run lint, npm test (7), npm run test:regression (4), node scripts/package-hawkhost.mjs và unzip -t. Kiểm tra riêng QuickComposer bằng Playwright Chromium với dữ liệu giả lập và CSS đã build đạt 20 tổ hợp (390 và 1366 px, sáng và tối, 5 màu xưởng). Đã kiểm tra màu nút gửi, viền chọn ảnh, viền khi nhập, nền tiêu đề và tràn ngang. SKIP integration MariaDB, migration, E2E gửi lệnh và check:host. Thiết bị và hosting thật còn LOCAL_VALIDATION_REQUIRED.
+
+---
+
 # Cloud · Tùy chỉnh lệnh in gọn hơn
 
 `codex/compact-print-details` · `f4fbe977450b7bbfb0a6e84f9584ba5f8228a1a8`

@@ -1,3 +1,11 @@
+# Cloud · Đồng bộ màu ra lệnh in nhanh
+
+`codex/quick-print-colors` · `9c5ed50dde56f5208ba17588c1c2f31bdc0b9f98`
+
+Khung soạn dùng nền và viền chung. Màu nút gửi, viền chọn ảnh và tiêu điểm theo màu xưởng. Cảnh báo Lệnh khẩn hiển thị riêng trong cả hai chế độ.
+
+---
+
 # Cloud · Tùy chỉnh lệnh in gọn hơn
 
 `codex/compact-print-details` · `f4fbe977450b7bbfb0a6e84f9584ba5f8228a1a8`
