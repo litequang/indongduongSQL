@@ -1,3 +1,11 @@
+# Cloud · Tùy chỉnh lệnh in gọn hơn
+
+`codex/compact-print-details` · `f4fbe977450b7bbfb0a6e84f9584ba5f8228a1a8`
+
+Từ 1b94a67. Thay đổi QuickComposer.tsx, quick-print.css và phase-02b.spec.ts. Gói docs/downloads/indongduongSQL-hawkhost.zip được đóng lại. Giữ .env, node_modules và thư mục ảnh. Chạy npm run check:host, restart Passenger và tải lại PWA. Xem TEST_REPORT.
+
+---
+
 # Cloud · Ra lệnh in nhanh
 
 `codex/quick-print` · `8a64cccfe46b2fb132c8f42b9eccd6badd06ba6c`

@@ -1,3 +1,11 @@
+# Cloud · Tùy chỉnh lệnh in gọn hơn
+
+`codex/compact-print-details` · `f4fbe977450b7bbfb0a6e84f9584ba5f8228a1a8`
+
+Đã gom các ô Tùy chỉnh của lệnh thường thành hai hàng trên máy tính khi khung soạn rộng từ 880 px. Không thay đổi nghiệp vụ, thư viện hoặc migration 001–009. Chưa triển khai lên hosting.
+
+---
+
 # Cloud · Ra lệnh in nhanh
 
 `codex/quick-print` · `8a64cccfe46b2fb132c8f42b9eccd6badd06ba6c`

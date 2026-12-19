@@ -1,3 +1,11 @@
+# Cloud · Tùy chỉnh lệnh in gọn hơn
+
+`codex/compact-print-details` · `f4fbe977450b7bbfb0a6e84f9584ba5f8228a1a8`
+
+Cloud Linux Node 22.22.2, npm 10.9.7, MariaDB 11.4.14, migration 001–009, dữ liệu thử. Mã thoát 0 cho npm run build, check:runtime, typecheck, lint, npm test (7), npm run test:regression (4), E2E_HOST_IMAGES=1 npm run test:e2e -- phase-02b.spec.ts lọc quick composer và designer prepares (2). Chromium đo hai hàng tại 1024 và 1366 px, bốn hàng tại 768 px, sáu hàng tại 360 và 390 px. Không tràn ngang. Đã thử bật các mục in lại, khẩn, sản phẩm và bình bài cùng lúc. ZIP đạt unzip -t và npm run check:host. SHA256 5c3ae273c44c9b9da63d940fd1cb2b8f62c35f599fc1a3368933a44777ea193e. Chưa chạy toàn bộ integration và E2E. Thiết bị, HawkHost và R2 thật còn LOCAL_VALIDATION_REQUIRED.
+
+---
+
 # Cloud · Ra lệnh in nhanh
 
 `codex/quick-print` · `8a64cccfe46b2fb132c8f42b9eccd6badd06ba6c`
