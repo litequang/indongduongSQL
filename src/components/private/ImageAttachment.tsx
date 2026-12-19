@@ -69,7 +69,8 @@ export function ImageAttachment({
   const [ticket, setTicket] = useState("");
   const status = useQuery({
     queryKey: ["storage-status"],
-    queryFn: () => api<{ enabled: boolean }>("/storage/status"),
+    queryFn: () =>
+      api<{ enabled: boolean; provider?: "host" | "r2" }>("/storage/status"),
   });
   useEffect(() => {
     let alive = true;
@@ -175,6 +176,13 @@ export function ImageAttachment({
           </Button>
         )}
       </div>
+      {status.data?.provider && (
+        <p>
+          Ảnh lưu riêng trên{" "}
+          {status.data.provider === "host" ? "hosting" : "R2"}. Sau khi tải, hãy
+          lưu bản ghi để gắn ảnh.
+        </p>
+      )}
       {status.data && !status.data.enabled && (
         <p>
           Kho ảnh chưa được cấu hình. Bạn vẫn có thể lưu nháp ảnh trên thiết bị.

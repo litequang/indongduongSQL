@@ -1,3 +1,4 @@
+import { probeHost, imageDirectory } from "../storage/host";
 import { access } from "node:fs/promises";
 import { loadConfig } from "../config";
 import { createPool, assertDatabase } from "./pool";
@@ -24,7 +25,11 @@ try {
   const config = loadConfig();
   if (config.NODE_ENV !== "production") throw Error();
   step = "Kiểm tra cấu hình R2 hoặc để trống toàn bộ nhóm R2 khi chưa dùng";
-  readR2Config();
+  if (!readR2Config()) {
+    step = "Kiểm tra IMAGE_STORAGE_DIR, quyền 700 và dung lượng hosting";
+    await probeHost(imageDirectory(config.DB_NAME));
+    console.log("OK: đọc, ghi và xóa thử ảnh riêng trên hosting.");
+  }
   step = "Kiểm tra máy chủ, cổng, quyền và tên database";
   const pool = createPool(config);
   try {

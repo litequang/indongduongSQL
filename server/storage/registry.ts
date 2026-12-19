@@ -96,7 +96,15 @@ export async function registryImage(
   if (!linked && image.owner_id !== actor.id)
     throw new ApiError(404, "NOT_FOUND", "Không tìm thấy ảnh.");
   allowed(
-    await targetAuthority(db, image.target_type, image.target_id, actor, write),
+    // An unlinked preview is owner-only and uses the same permissions as staging,
+    // including before the parent design or production draft has been saved.
+    await targetAuthority(
+      db,
+      image.target_type,
+      image.target_id,
+      actor,
+      write || !linked,
+    ),
   );
   return image;
 }

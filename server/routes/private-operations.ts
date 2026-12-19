@@ -149,7 +149,11 @@ export function registerPrivateOperations(
     "/api/storage/status",
     wrap(async (req, res) => {
       await readSession(req);
-      res.json({ enabled: !!store, backupEnabled: !!store?.backupEnabled });
+      res.json({
+        provider: store?.provider,
+        enabled: !!store,
+        backupEnabled: !!store?.backupEnabled,
+      });
     }),
   );
   app.post(
@@ -206,7 +210,7 @@ export function registerPrivateOperations(
             s.user.id,
             input.targetType,
             input.targetId,
-            "images/" + input.id,
+            (storage().provider === "host" ? "local/" : "images/") + input.id,
           ],
         );
         await audit(db, s.user.id, "IMAGE_STAGED", input.id);
@@ -257,6 +261,15 @@ export function registerPrivateOperations(
           "SELECT id FROM design_versions WHERE image_registry_id=? UNION ALL SELECT id FROM production_print_images WHERE image_registry_id=? UNION ALL SELECT id FROM users WHERE avatar_registry_id=? UNION ALL SELECT id FROM reprint_requests WHERE image_id=? LIMIT 1",
           [image.id, image.id, image.id, image.id],
         );
+        if (
+          storage().provider === "host" &&
+          !image.object_key.startsWith("local/")
+        )
+          throw new ApiError(
+            503,
+            "R2_REQUIRED",
+            "Cần cấu hình lại R2 trước khi xóa.",
+          );
         if (linked)
           throw new ApiError(
             409,
@@ -366,12 +379,77 @@ export function registerPrivateOperations(
       allowed((await readSession(req)).user.role === "DEVELOPER");
       const [counts] = await rows(
         pool,
-        `SELECT COUNT(*) total,SUM(EXISTS(SELECT 1 FROM image_backup_items i JOIN image_backup_jobs j ON j.id=i.job_id WHERE i.image_id=r.id AND i.status='OK' AND j.mode='BACKUP')) backedUp FROM image_registry r WHERE r.status='ACTIVE'`,
+        `SELECT COUNT(*) total,SUM(r.object_key LIKE 'local/%') local_count,SUM(EXISTS(SELECT 1 FROM image_backup_items i JOIN image_backup_jobs j ON j.id=i.job_id WHERE i.image_id=r.id AND i.status='OK' AND j.mode='BACKUP')) backedUp FROM image_registry r WHERE r.status='ACTIVE'`,
       );
       res.json({
+        ...(store?.provider
+          ? { localCount: Number(counts.local_count ?? 0) }
+          : {}),
         total: Number(counts.total),
         backedUp: Number(counts.backedUp ?? 0),
       });
+    }),
+  );
+  // Copy one immutable object outside the SQL lock. Reauthorize and compare the source before cutover.
+  app.post(
+    "/api/storage/move-to-r2",
+    wrap(async (req, res) => {
+      z.object({}).strict().parse(req.body);
+      const session = await readSession(req);
+      requireCsrf(req, session);
+      allowed(session.user.role === "DEVELOPER");
+      const object = storage();
+      if (object.provider !== "r2")
+        throw new ApiError(409, "R2_REQUIRED", "Chưa cấu hình R2.");
+      const [image] = await rows(
+        pool,
+        "SELECT id,object_key,sha256,mime_type FROM image_registry WHERE status='ACTIVE' AND object_key LIKE 'local/%' ORDER BY id LIMIT 1",
+      );
+      if (!image) {
+        res.json({ done: true });
+        return;
+      }
+      const destination = "migrated/" + image.id;
+      const bytes = await object.get(image.object_key);
+      if (!bytes || digest(bytes) !== image.sha256)
+        throw new ApiError(
+          409,
+          "SOURCE_INVALID",
+          "Ảnh nguồn thiếu hoặc sai nội dung. Kiểm tra bản sao lưu của ảnh " +
+            image.id,
+        );
+      await object.put(destination, bytes, image.mime_type);
+      const verified = await object.get(destination);
+      if (!verified || digest(verified) !== image.sha256)
+        throw new ApiError(
+          503,
+          "R2_VERIFY",
+          "Không xác minh được bản trên R2. Ảnh vẫn đọc từ hosting.",
+        );
+      await mutation(req, async (db, s) => {
+        allowed(s.user.role === "DEVELOPER" && s.user.id === session.user.id);
+        const [latest] = await rows(
+          db,
+          "SELECT object_key,status,sha256 FROM image_registry WHERE id=? FOR UPDATE",
+          [image.id],
+        );
+        if (
+          latest?.status !== "ACTIVE" ||
+          latest.sha256 !== image.sha256 ||
+          latest.object_key !== image.object_key
+        )
+          throw new ApiError(
+            409,
+            "IMAGE_CHANGED",
+            "Ảnh đã thay đổi. Hãy tải lại danh sách.",
+          );
+        await db.execute("UPDATE image_registry SET object_key=? WHERE id=?", [
+          destination,
+          image.id,
+        ]);
+        await audit(db, s.user.id, "IMAGE_MOVED_TO_R2", image.id);
+      });
+      res.json({ done: false });
     }),
   );
   app.post(
@@ -385,6 +463,15 @@ export function registerPrivateOperations(
           db,
           `SELECT r.id,r.object_key FROM image_registry r WHERE (r.status='DELETED' AND r.object_key NOT LIKE 'retired/%') OR (r.status<>'DELETED' AND r.created_at<DATE_SUB(UTC_TIMESTAMP(3),INTERVAL 1 DAY) AND NOT EXISTS(SELECT 1 FROM design_versions v WHERE v.image_registry_id=r.id) AND NOT EXISTS(SELECT 1 FROM production_print_images p WHERE p.image_registry_id=r.id) AND NOT EXISTS(SELECT 1 FROM users u WHERE u.avatar_registry_id=r.id) AND NOT EXISTS(SELECT 1 FROM reprint_requests rr WHERE rr.image_id=r.id)) ORDER BY r.created_at LIMIT 10`,
         );
+        if (
+          storage().provider === "host" &&
+          expired.some((i) => !i.object_key.startsWith("local/"))
+        )
+          throw new ApiError(
+            503,
+            "R2_REQUIRED",
+            "Cần cấu hình lại R2 trước khi dọn ảnh.",
+          );
         for (const image of expired)
           await db.execute(
             "UPDATE image_registry SET status='DELETED' WHERE id=?",

@@ -9,6 +9,7 @@ import sharp from "sharp";
 import { ApiError } from "../errors";
 import { readR2Config, IMAGE_POLICY } from "./config";
 export interface ObjectStore {
+  provider?: "host" | "r2";
   get(key: string, backup?: boolean): Promise<Buffer | null>;
   put(key: string, data: Buffer, mime: string, backup?: boolean): Promise<void>;
   delete(key: string, backup?: boolean): Promise<void>;

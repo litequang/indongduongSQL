@@ -37,6 +37,20 @@ npm run check:host
 ```
 
 6. Chỉ restart ứng dụng sau khi migration báo Applied hoặc Schema already up to date. Nếu lỗi, dừng và kiểm tra trạng thái migration. Không tự chạy lại DDL đang dở. Giới hạn tài khoản chạy web ở quyền thao tác dữ liệu sau khi tạo schema. Đảm bảo Passenger chạy tại thư mục chứa app.cjs. Kiểm tra /api/health và /api/ready. Tắt cache cho /api/* và trang đăng nhập. Chỉ chỉnh TRUST_PROXY_HOPS khi đã biết cấu trúc proxy.
-7. Mở trang HTTPS, tạo tài khoản Developer đầu tiên bằng khóa vừa tạo. Sau khi thành công xóa giá trị SETUP_SECRET ở mọi nơi đã khai báo và restart. Với hệ thống đã thiết lập, để trống từ đầu. Thử đăng nhập và kiểm tra quyền. Tải ảnh đính kèm cần cấu hình R2 riêng. Thử nhận hàng, duyệt in bù, xuất nguyên đơn bằng dữ liệu thử trước khi vận hành.
+7. Mở trang HTTPS, tạo tài khoản Developer đầu tiên bằng khóa vừa tạo. Sau khi thành công xóa giá trị SETUP_SECRET ở mọi nơi đã khai báo và restart. Với hệ thống đã thiết lập, để trống từ đầu. Thử đăng nhập và kiểm tra quyền. Ảnh được lưu riêng trên hosting nếu chưa cấu hình R2. Thử nhận hàng, duyệt in bù, xuất nguyên đơn bằng dữ liệu thử trước khi vận hành.
 
 Nếu cần quay lại, khôi phục đồng thời mã ứng dụng và bản sao dữ liệu tương ứng khi đã dừng ghi. Không tự hạ phiên bản schema.
+
+## Ảnh riêng trên hosting
+
+Bản này không thêm migration. Nếu đã cài 001–009, sao lưu ứng dụng và dữ liệu, giải nén đè mã trong thư mục chứa app.cjs, giữ .env, biến cPanel và node_modules do CloudLinux quản lý. Không cần cài lại thư viện nếu đã cài đúng phiên bản ZIP 009 trước đó. Chạy npm run check:host, restart trong cPanel rồi tải lại trang. Nếu dùng bản cũ hơn, làm theo các bước nâng cấp phía trên.
+
+- Khi chưa dùng R2, để trống R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY và R2_BACKUP_BUCKET. Mặc định ảnh được ghi vào thư mục ẩn .idd-images-<DB_NAME> bên cạnh thư mục ứng dụng. Với application root /home/USER/appindongduong, thư mục ảnh ở /home/USER/.idd-images-<DB_NAME>. Bật Show Hidden Files trong File Manager nếu cần.
+- Có thể đặt IMAGE_STORAGE_DIR thành đường dẫn tuyệt đối tới một thư mục riêng chỉ chứa ảnh của ứng dụng, ví dụ /home/USER/idd-private-images. Thay USER bằng tên tài khoản cPanel. Đặt quyền 700, không đặt trong thư mục phục vụ web, không dùng liên kết tượng trưng. Dùng cùng cấu hình trong Terminal và Passenger. Không thay đường dẫn hoặc tên database sau khi có ảnh nếu chưa sao chép thư mục cũ.
+- Ảnh JPEG, PNG, WebP tối đa 5 MiB. Chọn Tải và xác minh ảnh, sau đó lưu bản ghi. Ảnh nháp cũ trên thiết bị phải được tải lên và gắn vào bản ghi. Dung lượng ảnh tính vào hạn mức hosting. Sao lưu đồng thời thư mục ảnh và MariaDB ở nơi riêng. Không chép ảnh vào gói cài. Ảnh chưa gắn có thể bị dọn sau 24 giờ khi chạy dọn dẹp.
+
+## Khi dùng R2
+
+Cấu hình bucket riêng tư, tắt truy cập công khai. Khai báo R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENVIRONMENT=production. Bucket dự phòng R2_BACKUP_BUCKET là tùy chọn và phải khác bucket chính. Sao lưu trước và giữ nguyên thư mục ảnh. Sau khi restart, thử tải và xem một ảnh mới. Cấu hình thiếu hoặc sai có thể làm ứng dụng không khởi động hoặc không ghi được ảnh.
+
+Ảnh mới đi thẳng lên R2. Ảnh cũ vẫn đọc từ hosting. Tài khoản Developer mở Lưu trữ hình ảnh, chọn Chuyển ảnh sang R2. Mỗi lượt tối đa 20 ảnh. Tiếp tục tới khi không còn ảnh trên hosting cần chuyển. Mỗi ảnh chỉ đổi nguồn đọc sau khi tải lại từ R2 và đối chiếu SHA-256. Nếu lỗi, kiểm tra cấu hình, tệp và dung lượng rồi chạy tiếp. Bản gốc được giữ lại khi chuyển nên chưa giải phóng dung lượng. Không tự tắt R2 sau khi chuyển vì ứng dụng sẽ cần R2 để đọc các ảnh đã chuyển và ảnh mới. Phục hồi khi cần bằng bản sao đồng bộ dữ liệu và ảnh.

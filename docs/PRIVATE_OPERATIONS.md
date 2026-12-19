@@ -1,6 +1,6 @@
 # Private images and recovery
 
-Phase 03 runs inside the existing Express process. No worker, Redis, filesystem provider fallback or browser API cache is required. Implemented endpoints use current SQL sessions and object authorization. The owner chose local implementation/testing while dedicated R2 development buckets are unavailable; real R2 acceptance remains **LOCAL_VALIDATION_REQUIRED**.
+Phase 03 runs inside the existing Express process. When R2 is absent, host storage is the primary private image store. See CAI_HAWKHOST.md. R2 failures never redirect new writes to disk. No worker, Redis or browser API cache is required. Implemented endpoints use current SQL sessions and object authorization. The owner chose local implementation/testing while dedicated R2 development buckets are unavailable; real R2 acceptance remains **LOCAL_VALIDATION_REQUIRED**.
 
 ## Configuration and live dev acceptance
 

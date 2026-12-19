@@ -1,3 +1,4 @@
+import { hostStore, probeHost } from "../../server/storage/host";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -481,6 +482,82 @@ test("Phase 03 real MariaDB/HTTP with isolated filesystem object transport (not 
         (await must(other.client, "/notifications")).items[0].read,
         true,
       );
+    },
+  );
+  await t.test(
+    "private host upload survives restart, then switches only after verified R2 copy",
+    async () => {
+      const folder = path.join(root, "private");
+      await probeHost(folder);
+      await assert.rejects(probeHost(path.join(root, "public_html", "images")));
+      const disk = hostStore(folder, null);
+      await assert.rejects(disk.get("local/../outside"));
+      const restart = async (objects: ObjectStore) => {
+        await new Promise<void>((r, j) =>
+          server.close((e) => (e ? j(e) : r())),
+        );
+        server = (await createApp(pool, config, objects)).listen(
+          a.port,
+          "127.0.0.1",
+        );
+        await once(server, "listening");
+      };
+      await restart(disk);
+      const id = randomUUID(),
+        key = "local/" + id;
+      const upload = async (id: string) => {
+        await must(
+          designer.client,
+          "/images",
+          "POST",
+          { id, targetType: "DESIGN", targetId: randomUUID() },
+          201,
+        );
+        const result = await binary(designer.client, id, png);
+        assert(result.ok, await result.text());
+      };
+      const read = () =>
+        fetch(dev.base + "/api/images/" + id + "/content", {
+          headers: { Cookie: designer.client.cookie },
+        });
+      await upload(id);
+      assert.equal(
+        (
+          await fetch(dev.base + "/api/images/" + id + "/content", {
+            headers: { Cookie: other.client.cookie },
+          })
+        ).status,
+        404,
+      );
+      const bytes = await readFile(path.join(folder, id));
+      assert(bytes.length > 0);
+      await assert.rejects(disk.put(key, Buffer.from("wrong"), "image/png"));
+      await restart(hostStore(folder, null));
+      assert.deepEqual(Buffer.from(await (await read()).arrayBuffer()), bytes);
+      assert.equal((await must(dev, "/storage/status")).provider, "host");
+      await must(dev, "/storage/move-to-r2", "POST", {}, 409);
+      const broken = { ...store, get: async () => Buffer.from("bad copy") };
+      await restart(hostStore(folder, broken));
+      await must(designer.client, "/storage/move-to-r2", "POST", {}, 403);
+      await must(dev, "/storage/move-to-r2", "POST", {}, 503);
+      assert.equal((await must(dev, "/storage/coverage")).localCount, 1);
+      assert.deepEqual(Buffer.from(await (await read()).arrayBuffer()), bytes);
+      await restart(hostStore(folder, store));
+      const second = randomUUID();
+      await upload(second);
+      assert.deepEqual(await store.get("images/" + second), bytes);
+      await must(dev, "/storage/move-to-r2", "POST", {});
+      assert.equal(
+        (await must(dev, "/storage/move-to-r2", "POST", {})).done,
+        true,
+      );
+      assert.equal((await must(dev, "/storage/coverage")).localCount, 0);
+      assert.deepEqual(await disk.get(key), bytes);
+      assert.deepEqual(await store.get("migrated/" + id), bytes);
+      assert.deepEqual(Buffer.from(await (await read()).arrayBuffer()), bytes);
+      await must(designer.client, "/images/" + id, "DELETE", {});
+      assert.equal(await disk.get(key), null);
+      assert.equal(await store.get("migrated/" + id), null);
     },
   );
   await t.test(

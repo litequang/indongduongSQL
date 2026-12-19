@@ -2,7 +2,7 @@
 
 Không gian quản lý xưởng in độc lập: **React + TypeScript + Vite/PWA, Express, MariaDB**. Design System shadcn/ui + Radix, Tailwind v4, TanStack Query/Table, Lucide. Mục tiêu Hawk Host/cPanel/Passenger; chưa triển khai hosting.
 
-Đã triển khai nền tảng SQL và các phân hệ khách hàng/import, đơn bán, thư viện mẫu, sản xuất/kẽm, gia công/nghiệm thu, kho/xuất nguyên đơn và giao hàng. Phase 03 bổ sung ảnh riêng tư, nháp ảnh thiết bị, thông báo và backup/verify/khôi phục ảnh thiếu. Phase 04 bổ sung báo cáo SQL/Recharts/CSV, quyền cá nhân/vai trò, công tắc phân hệ, avatar riêng tư và Hướng dẫn sử dụng trong menu. Chưa cấu hình R2 dev thật: upload/backup dev báo chưa khả dụng; kiểm thử dùng tệp tổng hợp và kho thử riêng. Các quyết định còn mở xem [PROJECT_STATUS](docs/PROJECT_STATUS.md). Không có thao tác thành công giả.
+Đã triển khai nền tảng SQL và các phân hệ khách hàng/import, đơn bán, thư viện mẫu, sản xuất/kẽm, gia công/nghiệm thu, kho/xuất nguyên đơn và giao hàng. Phase 03 bổ sung ảnh riêng tư, nháp ảnh thiết bị, thông báo và backup/verify/khôi phục ảnh thiếu. Phase 04 bổ sung báo cáo SQL/Recharts/CSV, quyền cá nhân/vai trò, công tắc phân hệ, avatar riêng tư và Hướng dẫn sử dụng trong menu. Khi chưa cấu hình R2, ảnh được lưu riêng trên máy chủ. Đọc docs/CAI_HAWKHOST.md để sao lưu và chuyển ảnh sang R2. Các quyết định còn mở xem [PROJECT_STATUS](docs/PROJECT_STATUS.md). Không có thao tác thành công giả.
 
 Không cần Firebase Console. Không chuyển dữ liệu/tài khoản/mật khẩu Firebase cũ. Cây tham khảo đã được gỡ sau đối chiếu; nguồn gốc, checkpoint Git và kiểm thử thay thế ở [PHASE_04_PARITY](docs/PHASE_04_PARITY.md).
 

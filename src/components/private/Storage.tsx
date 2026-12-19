@@ -36,7 +36,11 @@ export function Storage() {
   const status = useQuery({
     queryKey: ["storage-status"],
     queryFn: () =>
-      api<{ enabled: boolean; backupEnabled: boolean }>("/storage/status"),
+      api<{
+        provider?: "host" | "r2";
+        enabled: boolean;
+        backupEnabled: boolean;
+      }>("/storage/status"),
   });
   const jobs = useQuery({
     queryKey: ["storage-jobs"],
@@ -46,7 +50,9 @@ export function Storage() {
   const coverage = useQuery({
     queryKey: ["storage-coverage"],
     queryFn: () =>
-      api<{ total: number; backedUp: number }>("/storage/coverage"),
+      api<{ total: number; backedUp: number; localCount?: number }>(
+        "/storage/coverage",
+      ),
     enabled: user?.role === "DEVELOPER",
   });
   async function act(run: () => Promise<unknown>) {
@@ -74,12 +80,49 @@ export function Storage() {
       <section className="surface production-panel storage-panel">
         <p>
           {status.data?.enabled
-            ? "Kho ảnh riêng đã cấu hình."
+            ? status.data.provider === "host"
+              ? "Ảnh mới lưu riêng trên hosting. Hãy sao lưu cả thư mục ảnh và MariaDB."
+              : "Ảnh mới lưu trên R2."
             : "Kho ảnh riêng chưa cấu hình."}{" "}
           {status.data?.backupEnabled
             ? "Bucket sao lưu riêng đã cấu hình."
             : "Bucket sao lưu chưa cấu hình."}
         </p>
+        {status.data?.provider === "r2" && !!coverage.data?.localCount && (
+          <section className="business-subsection">
+            <h3>Ảnh đang lưu trên hosting · {coverage.data.localCount}</h3>
+            <p>
+              Chuyển tối đa 20 ảnh mỗi lượt. Chỉ chuyển nơi đọc khi đã kiểm tra
+              bản sao trên R2. Bản gốc trên hosting được giữ lại.
+            </p>
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void act(async () => {
+                  const count = Math.min(20, coverage.data?.localCount ?? 0);
+                  try {
+                    for (let i = 0; i < count; i++) {
+                      setNotice("Đang kiểm tra ảnh " + (i + 1) + "/" + count);
+                      const response = await api<{ done: boolean }>(
+                        "/storage/move-to-r2",
+                        { method: "POST", body: json({}) },
+                      );
+                      if (response.done) break;
+                    }
+                    setNotice("Đã kiểm tra và chuyển xong lượt này.");
+                  } finally {
+                    await client.invalidateQueries({
+                      queryKey: ["storage-coverage"],
+                    });
+                  }
+                })
+              }
+            >
+              Chuyển ảnh sang R2
+            </Button>
+          </section>
+        )}
         {coverage.data && (
           <p>
             Đã sao lưu và xác minh: {coverage.data.backedUp}/

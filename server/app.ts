@@ -1,3 +1,4 @@
+import { hostStore, imageDirectory } from "./storage/host";
 import express, {
   type Request,
   type Response,
@@ -32,7 +33,7 @@ export async function createApp(
     objects === undefined
       ? config.NODE_ENV === "test"
         ? null
-        : r2Store()
+        : hostStore(imageDirectory(config.DB_NAME), r2Store())
       : objects;
   const app = express();
   app.disable("x-powered-by");
