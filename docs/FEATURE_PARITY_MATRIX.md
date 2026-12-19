@@ -1,3 +1,11 @@
+# Cloud · Ảnh riêng trên hosting
+
+`codex/hawkhost-images` · `7b83285a39adc90e2b5b0cdc084b33cf2f4ddb39`
+
+Storage update supersedes the R2-only description below. Private local primary, protected previews, host-to-R2 transfer, verification and restart persistence tested. Backup jobs still require a separate backup bucket.
+
+---
+
 # Workshop update · 623a970
 
 Migration 009 supersedes historical NON_PRINTING_SOURCE_POLICY_PENDING and REPLACEMENT_ACCEPTANCE_PENDING below. Direct lots, partial intake, customer materials, standalone stock transfer, explicit demand increase, quarantine, approved reprints, repeated failure handling, cost notes and exact whole-order checks are implemented. External R2, real devices, carrier integration and damaged return settlement remain separate.

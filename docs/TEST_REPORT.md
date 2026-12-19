@@ -1,3 +1,11 @@
+# Cloud · Ảnh riêng trên hosting
+
+`codex/hawkhost-images` · `7b83285a39adc90e2b5b0cdc084b33cf2f4ddb39`
+
+Linux Node 22.22.2, MariaDB 11.4.14, synthetic data only. npm run typecheck, lint (after fixing a test syntax error), build, check:runtime passed. An initial ZIP smoke found an owner preview denial on an unsaved design. Fixed owner-only preview authorization and rebuilt server. Final tsx --test --test-concurrency=1 tests/integration/phase-03.test.ts tests/integration/phase-04.test.ts passed 18/18. Extracted ZIP passed npm run check:host, production-mode authenticated upload, byte comparison, unauthenticated denial and deletion. GitHub ZIP verified, SHA256 cbeaf871e7b24c99b0a624979aff02b53a45226ed757567f3d399f84a1202ed7. Full browser suite not run locally. R2 simulated, live R2 and host remain LOCAL_VALIDATION_REQUIRED.
+
+---
+
 # Hawk Host build · Cloud
 
 Code `623a97039191da1f4900b669345f3b643bbdee5c` on `codex/workshop-hawkhost`. Linux, Node 22.22.2, npm 10.9.7 and MariaDB 11.4.14. Synthetic dev/test DBs only.

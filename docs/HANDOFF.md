@@ -1,3 +1,11 @@
+# Cloud · Ảnh riêng trên hosting
+
+`codex/hawkhost-images` · `7b83285a39adc90e2b5b0cdc084b33cf2f4ddb39`
+
+Từ 4286165, không đổi migration 001–009. server/storage/host.ts, registry.ts, routes/private-operations.ts và giao diện Storage, ImageAttachment hỗ trợ lưu riêng, xem trước theo quyền và chuyển ảnh đã kiểm chứng. Đọc CAI_HAWKHOST.md. Giữ thư mục ảnh, .env và MariaDB khi nâng cấp. Chạy npm run check:host trong gói cài. Khi cấu hình R2, Developer chuyển từng lượt tối đa 20 ảnh. Ảnh đã chuyển phụ thuộc R2. Tệp gốc giữ lại để đối chiếu. Chưa kiểm tra tài khoản thật, R2 thật hay lỗi 503 của chủ xưởng.
+
+---
+
 # Cloud · Bàn giao gói cài Hawk Host
 
 Từ `019723e` đến `623a97039191da1f4900b669345f3b643bbdee5c` trên `codex/workshop-hawkhost`. Tệp ZIP tại commit `c8cc889`. Môi trường Linux, Node 22.22.2, npm 10.9.7, MariaDB 11.4.14. Máy chủ thật chưa được truy cập. Người dùng tự tải lên theo [CAI_HAWKHOST](CAI_HAWKHOST.md).

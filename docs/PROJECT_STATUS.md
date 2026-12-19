@@ -1,3 +1,11 @@
+# Cloud · Ảnh riêng trên hosting
+
+`codex/hawkhost-images` · `7b83285a39adc90e2b5b0cdc084b33cf2f4ddb39`
+
+Mặc định lưu ảnh trên hosting khi chưa có R2. Gói tải mới trong docs/downloads thay gói cũ cùng tên. Chưa triển khai trên tài khoản thật.
+
+---
+
 # Cloud · Tiếp nhận, in bù và gói Hawk Host
 
 Mã nguồn `623a97039191da1f4900b669345f3b643bbdee5c` trên `codex/workshop-hawkhost` kế thừa giao diện mới. Migration 009 và quy trình thay thế đã được triển khai. Xem [bàn giao](HANDOFF.md), [gói cài](downloads/indongduongSQL-hawkhost.zip) và [hướng dẫn](CAI_HAWKHOST.md). Không có thay đổi trên main. Cần xác nhận tình trạng Passenger và lỗi 503 trên máy chủ thực.

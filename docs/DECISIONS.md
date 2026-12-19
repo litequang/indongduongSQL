@@ -1,3 +1,11 @@
+# Cloud · Ảnh riêng trên hosting
+
+`codex/hawkhost-images` · `7b83285a39adc90e2b5b0cdc084b33cf2f4ddb39`
+
+The owner requested persistent on-host uploads until R2 configuration. Database keys distinguish local, migrated and native R2 images. Incomplete credentials and R2 errors do not redirect writes to disk. Moving older objects requires a Developer action and successful read-back verification.
+
+---
+
 # Workshop approval · Cloud
 
 The owner approved the proposed reprint and non-printing flows and requested a Hawk Host build for self-upload. Every reprint is backed by a verified defect, shortfall or quarantine, then an approved quantity on an original allocation. Rejected replacement units can start a new request after inspection. Direct handoffs carry a physical source and never create print totals. Free stock transfers debit the original lot and credit the reserved lot. Customer increases use a separate commercial action. Instructions for older phases below are historical.
