@@ -1,3 +1,11 @@
+# Cloud · Ra lệnh in nhanh
+
+`codex/quick-print` · `8a64cccfe46b2fb132c8f42b9eccd6badd06ba6c`
+
+Ra lệnh từ nội dung hoặc hướng dẫn trong hàng đợi thiết kế. Tự nhận số tờ, giấy, định lượng, khổ, màu, kẽm, @thợ, Sapo và nhãn. Thông số có thể bấm để sửa. Cho phép chọn hoặc dán ảnh, ghép sản phẩm và thêm ghi chú gia công. Enter lưu nháp, Shift + Enter xuống dòng, gửi thợ bằng nút riêng. Số túi và phân bổ của đơn bán không suy ra từ số tờ.
+
+---
+
 # Cloud · Lưu ảnh cùng bản ghi trên hosting
 
 `codex/host-image-save` · `72dae5df53d59ed7a15a83cdefe9813dba2b1672`

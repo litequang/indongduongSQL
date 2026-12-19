@@ -1,3 +1,11 @@
+# Cloud · Ra lệnh in nhanh
+
+`codex/quick-print` · `8a64cccfe46b2fb132c8f42b9eccd6badd06ba6c`
+
+Từ 47e709a. Thay đổi QuickComposer, ImageAttachment, quick-print.css, quick-order-parser.ts, printer-matching.ts, UserGuide và kiểm thử. Cài theo CAI_HAWKHOST.md, giữ .env và thư mục ảnh. Chạy npm run check:host, restart Passenger, tải lại PWA và thử nhập lệnh trên thiết bị thực. Xem TEST_REPORT. Không cần chuyển dữ liệu.
+
+---
+
 # Cloud · Lưu ảnh cùng bản ghi trên hosting
 
 `codex/host-image-save` · `72dae5df53d59ed7a15a83cdefe9813dba2b1672`

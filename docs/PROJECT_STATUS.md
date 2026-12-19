@@ -1,3 +1,11 @@
+# Cloud · Ra lệnh in nhanh
+
+`codex/quick-print` · `8a64cccfe46b2fb132c8f42b9eccd6badd06ba6c`
+
+Đã làm gọn màn hình ra lệnh, nhận thông số khi nhập và giữ giá trị sửa tay. Gói HawkHost nằm trong docs/downloads. Không thay đổi thư viện hoặc migration 001–009. Chưa triển khai lên hosting.
+
+---
+
 # Cloud · Lưu ảnh cùng bản ghi trên hosting
 
 `codex/host-image-save` · `72dae5df53d59ed7a15a83cdefe9813dba2b1672`

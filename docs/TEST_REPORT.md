@@ -1,3 +1,11 @@
+# Cloud · Ra lệnh in nhanh
+
+`codex/quick-print` · `8a64cccfe46b2fb132c8f42b9eccd6badd06ba6c`
+
+Cloud Linux, Node 22.22.2, npm 10.9.7, MariaDB 11.4.14, migration 001–009, dữ liệu thử. Mã thoát 0 cho npm run build, check:runtime, typecheck, lint, npm test (7), npm run test:regression (4). Chromium đạt 3 trên 3, mã thoát 0 với E2E_HOST_IMAGES=1 npm run test:e2e -- phase-02b.spec.ts lọc quick composer, designer prepares, lost dispatch. Kiểm tra dán ảnh, nhập nhanh, sửa tay, Enter, tải lại, lệnh từ hàng đợi và khôi phục sau mất phản hồi. Đã kiểm tra chiều rộng 360, 768, 1024, 1366 px trong lúc phát triển. ZIP đạt unzip -t và npm run check:host, SHA256 841ac79cfed48580ecfaf58aa3e4e5276d070135e0ef5bc7984096410c4b6458. Không chạy lại toàn bộ integration và E2E. Thiết bị, HawkHost và R2 thật còn LOCAL_VALIDATION_REQUIRED.
+
+---
+
 # Cloud · Lưu ảnh cùng bản ghi trên hosting
 
 `codex/host-image-save` · `72dae5df53d59ed7a15a83cdefe9813dba2b1672`
