@@ -6,7 +6,7 @@ const steps = [
   ],
   [
     "Thiết kế",
-    "Mở hàng đợi thiết kế, bổ sung hướng dẫn rồi soạn lệnh. Một lượt in có thể ghép nhiều sản phẩm; một sản phẩm có thể chia nhiều lượt. Kiểm tra phân bổ, thợ in, số tờ và bình bài trước khi gửi. Lưu nháp lên máy chủ để mở lại trên thiết bị khác.",
+    "Gõ hoặc dán hướng dẫn để tự nhận số tờ, giấy, khổ, màu, kẽm và @thợ in. Bấm thông số để sửa. Enter lưu nháp, Shift + Enter xuống dòng. Một lượt in có thể ghép nhiều sản phẩm; một sản phẩm có thể chia nhiều lượt. Kiểm tra phân bổ, thợ in, số tờ và bình bài trước khi gửi. Lưu nháp lên máy chủ để mở lại trên thiết bị khác.",
   ],
   [
     "Thợ in và kẽm",

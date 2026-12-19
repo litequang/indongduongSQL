@@ -115,6 +115,57 @@ test.describe.serial("Phase 02B production workspaces", () => {
       version: 1,
     });
   });
+  test("quick composer recognizes typed instructions, keeps manual changes and saves with Enter", async ({
+    page,
+  }) => {
+    await login(page, "production_designer", "/#production/new");
+    const text = page.locator("#prod-instruction");
+    await expect(page.locator("#quick-details")).toBeHidden();
+    await text.fill(
+      "Xưởng thử - 0900000000 - mỗi màu 2600 tờ BB58 42x56 nâu @Thoin #SAPO-9821 #banhmi",
+    );
+    await expect(page.locator("#prod-printer")).toHaveValue(printerId);
+    await expect(page.locator("#prod-sheets")).toHaveValue("2600");
+    await expect(page.locator("#prod-reference")).toHaveValue("SAPO-9821");
+    await expect(page.locator("#prod-tags")).toHaveValue(/banhmi/);
+    await page.getByRole("button", { name: "2.600 tờ", exact: true }).click();
+    await page.locator("#prod-color").fill("Đỏ");
+    await text.fill("Duplex 250 25×48 1.500 tờ xanh @Thoin");
+    await expect(page.locator("#prod-sheets")).toHaveValue("1500");
+    await expect(page.locator("#prod-paperType")).toHaveValue("Duplex");
+    await expect(page.locator("#prod-paperGsm")).toHaveValue("250");
+    await expect(page.locator("#prod-color")).toHaveValue("Đỏ");
+    await expect(page.locator("#prod-reference")).toHaveValue("");
+    await page.getByRole("button", { name: "Thu gọn", exact: true }).click();
+    await text.evaluate(async (element) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 24;
+      canvas.height = 24;
+      const blob = await new Promise<Blob>((resolve) =>
+        canvas.toBlob((v) => resolve(v!)),
+      );
+      const clipboardData = new DataTransfer();
+      clipboardData.items.add(
+        new File([blob], "anh-in.png", { type: "image/png" }),
+      );
+      element.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    await expect(page.locator(".qp-thumb img")).toBeVisible();
+    await text.press("Enter");
+    await expect(page.getByText(/Đã lưu nháp trên máy chủ/)).toBeVisible();
+    await page.getByRole("button", { name: "Xem nháp đã lưu" }).click();
+    await expect(page).toHaveURL(/production\/[a-f0-9-]{36}/);
+    await page.reload();
+    await expect(page.locator(".qp-thumb img")).toBeVisible();
+    await expect(page.locator("#prod-color")).toHaveValue("Đỏ");
+    await expect(page.locator("#prod-sheets")).toHaveValue("1500");
+  });
   test("designer prepares products, parses technical text, recovers SQL draft after reload and dispatches", async ({
     page,
   }) => {
@@ -138,9 +189,9 @@ test.describe.serial("Phase 02B production workspaces", () => {
     await expect(
       page.getByRole("heading", { name: "Tạo lệnh sản xuất", exact: true }),
     ).toBeVisible();
-    await page
-      .getByRole("button", { name: "Phân tích nội dung", exact: true })
-      .click();
+    await expect(
+      page.getByRole("button", { name: "Phân tích nội dung" }),
+    ).toHaveCount(0);
     await expect(page.getByLabel("Tổng tờ in", { exact: true })).toHaveValue(
       "2600",
     );
@@ -404,6 +455,7 @@ test.describe.serial("Phase 02B production workspaces", () => {
     page,
   }) => {
     await login(page, "production_designer", "/#production/new");
+    await page.getByRole("button", { name: "Tùy chỉnh", exact: true }).click();
     await page
       .getByLabel("Tên lệnh", { exact: true })
       .fill("Lệnh mất phản hồi E2E");

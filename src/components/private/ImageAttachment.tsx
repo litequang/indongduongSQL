@@ -58,6 +58,8 @@ export function PrivateImage({ id, alt }: { id?: string | null; alt: string }) {
 }
 export type ImageHandle = { resolve: () => Promise<string | null> };
 export function ImageAttachment({
+  initialFile,
+  onFileChange,
   uploadRef,
   targetType,
   targetId,
@@ -65,6 +67,8 @@ export function ImageAttachment({
   value,
   onChange,
 }: {
+  initialFile?: File;
+  onFileChange?: (file: File | null) => void;
   uploadRef: Ref<ImageHandle>;
   targetType: "DESIGN" | "PRODUCTION" | "AVATAR" | "REPRINT";
   targetId: string;
@@ -74,11 +78,15 @@ export function ImageAttachment({
 }) {
   const { user } = useAuth();
   const inputId = useId();
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setLocalFile] = useState<File | null>(initialFile ?? null);
+  function setFile(next: File | null) {
+    setLocalFile(next);
+    onFileChange?.(next);
+  }
   const [notice, setNotice] = useState("");
   const [ticket, setTicket] = useState("");
   const pending = useRef<Promise<string> | null>(null);
-  const selected = useRef(false);
+  const selected = useRef(!!initialFile);
   const status = useQuery({
     queryKey: ["storage-status"],
     queryFn: () =>
@@ -89,7 +97,7 @@ export function ImageAttachment({
     void deviceDraft(user!.id, targetId, slot)
       .then((f) => {
         if (alive && f && !selected.current) {
-          setFile(f);
+          setLocalFile(f);
           setNotice("Đã khôi phục nháp ảnh trên thiết bị này.");
         }
       })

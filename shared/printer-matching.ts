@@ -45,27 +45,23 @@ export function findUniquePrinterMatch<T extends PrinterCandidate>(
   text: string,
   users: T[],
 ): T | undefined {
-  const normalizedText = ` ${normalize(text)} `;
-  const textTokens = normalizedText.trim().split(/\s+/).filter(Boolean);
-  const candidates = users.filter((user) => {
-    if (user.role !== "PRINTER" || user.active === false) return false;
-    const normalizedName = normalize(user.name);
-    const nameTokens = normalizedName.split(/\s+/).filter(Boolean);
-    const exact =
-      normalizedText.includes(` ${normalizedName} `) ||
-      nameTokens.some(
-        (token) => token.length >= 3 && normalizedText.includes(` ${token} `),
-      );
-    if (exact) return true;
-    return nameTokens.some(
-      (nameToken) =>
-        nameToken.length >= 4 &&
-        textTokens.some(
-          (textToken) =>
-            textToken.length >= 4 &&
-            editDistanceAtMostOne(nameToken, textToken),
-        ),
-    );
-  });
+  const mention = normalize(text.split("@").pop() ?? "");
+  const active = users.filter(
+    (u) => u.active !== false && u.role === "PRINTER",
+  );
+  const full = active.filter((u) => normalize(u.name) === mention);
+  if (full.length) return full.length === 1 ? full[0] : undefined;
+  const name = mention.replace(/^tho(?: in)?(?: |$)/, "").trim();
+  if (name.length < 3) return;
+  const exact = active.filter((u) =>
+    (" " + normalize(u.name) + " ").includes(" " + name + " "),
+  );
+  if (exact.length) return exact.length === 1 ? exact[0] : undefined;
+  if (name.includes(" ") || name.length < 4) return;
+  const candidates = active.filter((u) =>
+    normalize(u.name)
+      .split(" ")
+      .some((token) => token.length >= 4 && editDistanceAtMostOne(token, name)),
+  );
   return candidates.length === 1 ? candidates[0] : undefined;
 }

@@ -61,24 +61,13 @@ export function parseQuickOrderText(
   }
 
   // 2. Parse Printer Mention (@Thợ in Thiện, @Thiện, @Bố Vinh, @Vinh, @Nguyễn Đức Thiện...)
-  const mentionMatch = clean.match(/@([^\s,]+(?:\s+[^\s,]+)*)/);
-  if (mentionMatch) {
-    const rawMention = mentionMatch[1].trim();
-    if (/thiện|thien/i.test(rawMention)) {
-      result.printerName = "Nguyễn Đức Thiện";
-    } else if (/vinh|bo\s*vinh|bố\s*vinh/i.test(rawMention)) {
-      result.printerName = "Bố Vinh";
-    } else {
-      result.printerName = rawMention;
-    }
-  } else {
-    // Fallback if typed without @
-    if (/\b(?:nguyễn\s*đức\s*thiện|đức\s*thiện|thiện)\b/i.test(clean)) {
-      result.printerName = "Nguyễn Đức Thiện";
-    } else if (/\b(?:bố\s*vinh|vinh)\b/i.test(clean)) {
-      result.printerName = "Bố Vinh";
-    }
-  }
+  const mentionMatch = clean.match(/@([^\n,;#@]+)/u);
+  if (mentionMatch)
+    result.printerName = mentionMatch[1]
+      .trim()
+      .split(
+        /\s+(?=\d+(?:[.,]\d+)?\s*(?:tờ|x|×)|kẽm\s|màu\s|duplex|bb\d|kraft|sapo)/iu,
+      )[0];
 
   // 3. Parse Dimensions / Khổ giấy (e.g. 25x48, 27.5x46, 27,5 x 50, 30 × 44, 30*44, 25 x 48 cm)
   const sizeMatch = clean.match(
@@ -144,82 +133,56 @@ export function parseQuickOrderText(
     }
   }
 
-  // 5. Parse Paper GSM (e.g. duplex 250, duplex250, bb 58, bb58, kraft 70, định lượng 58, 250gsm, 58g, dl 250)
-  // Pattern A: Paper name immediately followed by GSM number (e.g. duplex 250, bb 58, bb58, duplex250, kraft 70, op60)
-  const paperGsmCombo = clean.match(
-    /(?:duplex|bb|kraft|op|mg|fort|ford|ivory|couche|bristol|decal)\s*(\d{2,3})/i,
+  // Mask unrelated numbers without shifting the position of the order title.
+  const blank = (token: string) => " ".repeat(token.length);
+  const numbers = clean
+    .replace(/#[^\s,;]+|(?:sapo|mã\s*đơn)\s*[:_-]?\s*[\w-]+/giu, blank)
+    .replace(/\d+(?:[.,]\d+)?\s*[x×*]\s*\d+(?:[.,]\d+)?/gi, blank)
+    .replace(/(?<!\d)(?:\+84(?:[ .-]?\d){9}|0(?:[ .-]?\d){9})(?!\d)/g, blank)
+    .replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, blank);
+  const sheets = numbers.match(
+    /(?<![\p{L}\d])(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(?:tờ|to)(?!\p{L})/iu,
   );
-  if (paperGsmCombo) {
-    result.paperGsm = paperGsmCombo[1];
-  }
-
-  // Pattern B: Explicit GSM prefix (định lượng 58, đl 250, dl 58, gsm 250, 58gsm, 250g, 58 g)
-  if (!result.paperGsm) {
-    const explicitGsm =
-      clean.match(
-        /(?:định\s*lượng|dinh\s*luong|đl|dl|gsm)\s*[:=]?\s*(\d{2,3})/i,
-      ) || clean.match(/(\d{2,3})\s*(?:gsm|g\b)/i);
-    if (explicitGsm) {
-      result.paperGsm = explicitGsm[1];
-    }
-  }
-
-  // Pattern C: If options defaultGsmList provided, match any exact GSM token
-  if (
-    !result.paperGsm &&
-    options?.defaultGsmList &&
-    options.defaultGsmList.length > 0
-  ) {
-    for (const gsm of options.defaultGsmList) {
-      const gsmRegex = new RegExp(`\\b${gsm}\\b`);
-      if (gsmRegex.test(clean)) {
-        result.paperGsm = gsm;
-        break;
-      }
-    }
-  }
-
-  // Pattern D: Comprehensive fallback list of known GSMs (includes 58, 250, 300, 350, 40-120)
-  if (!result.paperGsm) {
-    const gsmMatch = clean.match(
-      /\b(40|45|50|52|55|58|60|65|70|75|80|90|100|115|120|140|150|160|180|200|230|250|280|300|350)\b/i,
-    );
-    if (gsmMatch) {
-      result.paperGsm = gsmMatch[1];
-    }
-  }
-
-  // Default GSM based on paper type if still not detected
-  if (!result.paperGsm && result.paperType) {
-    if (result.paperType === "Kraft") result.paperGsm = "70";
-    else if (result.paperType === "OP") result.paperGsm = "60";
-    else if (result.paperType === "MG") result.paperGsm = "45";
-    else if (result.paperType === "Fort") result.paperGsm = "70";
-    else if (result.paperType === "Duplex") result.paperGsm = "250";
-    else if (result.paperType === "BB") result.paperGsm = "58";
-    else if (result.paperType === "Ivory") result.paperGsm = "250";
-  }
-
-  // 6. Parse Quantity (e.g. 2600 tờ, 5150 tờ, 15.450 tờ, 2,600 to, 5000, 2500 pcs)
-  const qtyMatch = clean.match(
-    /(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(?:tờ|to|cái|tui|bản|pcs|sp)?/i,
+  const technical = numbers.replace(
+    /(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(?:tờ|to|túi|tui|sp|cái|pcs|bản|màu|hộp)(?!\p{L})/giu,
+    blank,
   );
+  const paper = result.paperType?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const combo =
+    paper && technical.match(new RegExp(paper + "\\s*(\\d{2,3})(?!\\d)", "i"));
+  const explicit =
+    technical.match(
+      /(?:định\s*lượng|dinh\s*luong|đl|dl|gsm)\s*[:=]?\s*(\d{2,3})(?!\d)/i,
+    ) ?? technical.match(/\b(\d{2,3})\s*(?:gsm|g\b)/i);
+  const defaults: Record<string, string> = {
+    Kraft: "70",
+    OP: "60",
+    MG: "45",
+    Fort: "70",
+    Duplex: "250",
+    BB: "58",
+    Ivory: "250",
+  };
+  const gsm =
+    explicit?.[1] ??
+    (combo ? combo[1] : undefined) ??
+    technical
+      .match(/\b\d{2,3}\b/g)
+      ?.find((n) => options?.defaultGsmList?.includes(n)) ??
+    technical.match(
+      /\b(40|45|50|52|55|58|60|65|70|75|80|90|100|115|120|140|150|160|180|200|230|250|280|300|350)\b/,
+    )?.[1] ??
+    defaults[result.paperType ?? ""];
+  if (gsm) result.paperGsm = gsm;
+  const bare = [
+    ...technical.matchAll(
+      /(?<![\p{L}\d.,])(\d{1,3}(?:[.,]\d{3})+|[1-9]\d{3,7})(?![\p{L}\d.,])/gu,
+    ),
+  ];
+  const qtyMatch = sheets ?? (bare.length === 1 ? bare[0] : undefined);
   if (qtyMatch) {
-    const rawNum = qtyMatch[1].replace(/[.,]/g, "");
-    const num = parseInt(rawNum, 10);
-    // Ignore small numbers that could be GSM or size if not explicitly followed by "tờ"
-    const isExplicitQty = /tờ|to|cái|tui|bản|pcs|sp/i.test(qtyMatch[0]);
-    if (!isNaN(num) && num > 0) {
-      if (
-        isExplicitQty ||
-        num > 400 ||
-        (num !== parseInt(result.paperGsm || "0", 10) &&
-          num !== parseInt(result.paperWidth || "0", 10) &&
-          num !== parseInt(result.paperHeight || "0", 10))
-      ) {
-        result.quantity = num;
-      }
-    }
+    const count = Number(qtyMatch[1].replace(/[.,]/g, ""));
+    if (count > 0 && count <= 1_000_000_000) result.quantity = count;
   }
 
   // 7. Parse Plate (Kẽm mới, kẽm cũ, kẽm cũ 5/2026, kẽm cũ ngày 12/02...)
@@ -237,16 +200,22 @@ export function parseQuickOrderText(
 
   // 8. Parse Color (Xanh, Nâu, Đỏ, Cam, Đen, Xanh lá, Vàng, Xanh + Nâu, 2 màu...)
   const colors: string[] = [];
-  if (/\b(?:xanh\s*lá|green)\b/i.test(lower)) colors.push("Xanh lá");
-  else if (/\b(?:xanh\s*dương|xanh\s*biển|xanh|blue)\b/i.test(lower))
+  if (/(?<!\p{L})(?:xanh\s*lá|green)(?!\p{L})/iu.test(lower))
+    colors.push("Xanh lá");
+  else if (
+    /(?<!\p{L})(?:xanh\s*dương|xanh\s*biển|xanh|blue)(?!\p{L})/iu.test(lower)
+  )
     colors.push("Xanh");
-  if (/\b(?:nâu\s*cà\s*phê|nâu|brown)\b/i.test(lower)) colors.push("Nâu");
-  if (/\b(?:đỏ\s*tươi|đỏ|red)\b/i.test(lower)) colors.push("Đỏ");
-  if (/\b(?:cam|orange)\b/i.test(lower)) colors.push("Cam");
-  if (/\b(?:đen|black)\b/i.test(lower)) colors.push("Đen");
-  if (/\b(?:vàng\s*chanh|vàng|yellow)\b/i.test(lower)) colors.push("Vàng");
-  if (/\b(?:tím|purple)\b/i.test(lower)) colors.push("Tím");
-  if (/\b(?:hồng|pink)\b/i.test(lower)) colors.push("Hồng");
+  if (/(?<!\p{L})(?:nâu\s*cà\s*phê|nâu|brown)(?!\p{L})/iu.test(lower))
+    colors.push("Nâu");
+  if (/(?<!\p{L})(?:đỏ\s*tươi|đỏ|red)(?!\p{L})/iu.test(lower))
+    colors.push("Đỏ");
+  if (/(?<!\p{L})(?:cam|orange)(?!\p{L})/iu.test(lower)) colors.push("Cam");
+  if (/(?<!\p{L})(?:đen|black)(?!\p{L})/iu.test(lower)) colors.push("Đen");
+  if (/(?<!\p{L})(?:vàng\s*chanh|vàng|yellow)(?!\p{L})/iu.test(lower))
+    colors.push("Vàng");
+  if (/(?<!\p{L})(?:tím|purple)(?!\p{L})/iu.test(lower)) colors.push("Tím");
+  if (/(?<!\p{L})(?:hồng|pink)(?!\p{L})/iu.test(lower)) colors.push("Hồng");
 
   if (colors.length > 0) {
     result.color = colors.join(" + ");
@@ -258,28 +227,19 @@ export function parseQuickOrderText(
     result.color = "1 màu";
   }
 
-  // 9. Parse Note:
-  if (qtyMatch && qtyMatch.index !== undefined && qtyMatch.index > 0) {
-    const prefix = clean.substring(0, qtyMatch.index).trim();
-    if (
-      prefix.length > 0 &&
-      !prefix.startsWith("@") &&
-      !prefix.startsWith("#")
-    ) {
-      result.note = prefix;
-    }
-  } else if (
-    /mỗi\s*màu|mỗi\s*mẫu|in\s*chung|mặt\s*sau|gấp|cần\s*sớm|giao\s*trước/i.test(
-      clean,
+  const prefix = clean
+    .slice(
+      0,
+      Math.min(
+        qtyMatch?.index ?? clean.length,
+        sizeMatch?.index ?? clean.length,
+        result.paperType
+          ? lower.indexOf(result.paperType.toLowerCase())
+          : clean.length,
+        ...[...clean.matchAll(/[@#]|\bmỗi\s*m[àẫ]u/giu)].map((m) => m.index),
+      ),
     )
-  ) {
-    const noteMatch = clean.match(
-      /(mỗi\s*màu|mỗi\s*mẫu|in\s*chung|mặt\s*sau|gấp|cần\s*sớm|giao\s*trước[^\d@,#]*)/i,
-    );
-    if (noteMatch) {
-      result.note = noteMatch[1].trim();
-    }
-  }
-
+    .replace(/[\s:–-]+$/u, "");
+  if (prefix) result.note = prefix;
   return result;
 }

@@ -2,6 +2,7 @@
 @import "@fontsource-variable/inter/wght.css";
 @import "./styles/auth.css";
 @import "./styles/overview.css";
+@import "./styles/quick-print.css";
 .form-stack {
   display: grid;
   gap: 14px;
