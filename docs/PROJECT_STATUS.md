@@ -1,3 +1,11 @@
+# Cloud · Lưu ảnh cùng bản ghi trên hosting
+
+`codex/host-image-save` · `72dae5df53d59ed7a15a83cdefe9813dba2b1672`
+
+Đã sửa lưu ảnh trực tiếp ở hồ sơ, mẫu thiết kế, lệnh sản xuất và yêu cầu in bù khi không dùng R2. Không đổi migration 001–009 hay phụ thuộc. Đã thử với dữ liệu giả lập trên MariaDB và ổ đĩa riêng. Xem TEST_REPORT. HawkHost và R2 thật vẫn cần xác nhận.
+
+---
+
 # Cloud · Ảnh riêng trên hosting
 
 `codex/hawkhost-images` · `7b83285a39adc90e2b5b0cdc084b33cf2f4ddb39`

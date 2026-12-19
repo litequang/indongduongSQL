@@ -1,3 +1,11 @@
+# Cloud · Lưu ảnh cùng bản ghi trên hosting
+
+`codex/host-image-save` · `72dae5df53d59ed7a15a83cdefe9813dba2b1672`
+
+Ảnh mới trong UserProfileModal, Designs, QuickComposer và Workshop được xác minh khi lưu, dùng chung yêu cầu nếu đang tải. Kết quả kiểm tra trạng thái kho chỉ dùng để hiển thị. Ảnh khôi phục từ thiết bị cần bấm Tải và xác minh ảnh. Đã kiểm tra avatar, mẫu và lệnh bằng Chromium, in bù qua HTTP và MariaDB. Sao lưu sang bucket dự phòng và chuyển kho vẫn cần R2.
+
+---
+
 # Cloud · Ảnh riêng trên hosting
 
 `codex/hawkhost-images` · `7b83285a39adc90e2b5b0cdc084b33cf2f4ddb39`

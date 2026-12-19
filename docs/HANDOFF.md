@@ -1,3 +1,11 @@
+# Cloud · Lưu ảnh cùng bản ghi trên hosting
+
+`codex/host-image-save` · `72dae5df53d59ed7a15a83cdefe9813dba2b1672`
+
+Từ 60b1afa. ImageAttachment và bốn biểu mẫu chờ xác minh ảnh mới trước khi ghi SQL. Ảnh nháp khôi phục cần tải thủ công. UserManagementModal hiển thị avatar. Gói docs/downloads/indongduongSQL-hawkhost.zip đã đối chiếu với GitHub. Xem CAI_HAWKHOST.md, giữ .env và thư mục ảnh riêng, chạy npm run check:host rồi restart Passenger và tải lại ứng dụng. Thử lưu avatar và mở lại trên máy thật. Chưa triển khai.
+
+---
+
 # Cloud · Ảnh riêng trên hosting
 
 `codex/hawkhost-images` · `7b83285a39adc90e2b5b0cdc084b33cf2f4ddb39`

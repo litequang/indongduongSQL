@@ -1,3 +1,11 @@
+# Cloud · Lưu ảnh cùng bản ghi trên hosting
+
+`codex/host-image-save` · `72dae5df53d59ed7a15a83cdefe9813dba2b1672`
+
+Cloud Linux, Node 22.22.2, npm 10.9.7, MariaDB 11.4.14, migration 001–009, dữ liệu thử. Mã thoát 0 cho npm run typecheck (sau khi xóa import trùng), lint, build, check:runtime, npm test (7), npm run test:regression (2), npm run test:integration (56, gồm ảnh in bù). Bản dist cũ bỏ qua ảnh khi lưu trực tiếp. Sau build với E2E_HOST_IMAGES=1 npm run test:e2e phase-03 và phase-04 lọc theo ảnh, ba ca đạt gồm mẫu và hai ca avatar (trạng thái tắt, lỗi 503 giả lập, thử lại và F5). Chromium đóng trước ca lệnh nên lượt chung trả 1. Chạy riêng production, recovers và device quota đều trả 0. Đưa hai ca lưu trực tiếp của phase-03 sau bài sao lưu để giữ số lượng ảnh thử. Chưa chạy toàn bộ Playwright. Gói giải nén đạt unzip -t, npm run check:host và thử API production ghi, đọc, từ chối khách, xóa ảnh trên ổ riêng. SHA256 7c6ab1117f472e0f173c83458390e511266177d720444e9f4c1719b257909a84. HawkHost, thiết bị và R2 thật còn LOCAL_VALIDATION_REQUIRED.
+
+---
+
 # Cloud · Ảnh riêng trên hosting
 
 `codex/hawkhost-images` · `7b83285a39adc90e2b5b0cdc084b33cf2f4ddb39`
