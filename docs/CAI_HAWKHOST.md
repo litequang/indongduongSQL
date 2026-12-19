@@ -47,7 +47,7 @@ Bản này không thêm migration. Nếu đã cài 001–009, sao lưu ứng d�
 
 - Khi chưa dùng R2, để trống R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY và R2_BACKUP_BUCKET. Mặc định ảnh được ghi vào thư mục ẩn .idd-images-<DB_NAME> bên cạnh thư mục ứng dụng. Với application root /home/USER/appindongduong, thư mục ảnh ở /home/USER/.idd-images-<DB_NAME>. Bật Show Hidden Files trong File Manager nếu cần.
 - Có thể đặt IMAGE_STORAGE_DIR thành đường dẫn tuyệt đối tới một thư mục riêng chỉ chứa ảnh của ứng dụng, ví dụ /home/USER/idd-private-images. Thay USER bằng tên tài khoản cPanel. Đặt quyền 700, không đặt trong thư mục phục vụ web, không dùng liên kết tượng trưng. Dùng cùng cấu hình trong Terminal và Passenger. Không thay đường dẫn hoặc tên database sau khi có ảnh nếu chưa sao chép thư mục cũ.
-- Ảnh JPEG, PNG, WebP tối đa 5 MiB. Chọn Tải và xác minh ảnh, sau đó lưu bản ghi. Ảnh nháp cũ trên thiết bị phải được tải lên và gắn vào bản ghi. Dung lượng ảnh tính vào hạn mức hosting. Sao lưu đồng thời thư mục ảnh và MariaDB ở nơi riêng. Không chép ảnh vào gói cài. Ảnh chưa gắn có thể bị dọn sau 24 giờ khi chạy dọn dẹp.
+- Ảnh JPEG, PNG, WebP tối đa 5 MiB. Chọn ảnh mới rồi lưu hồ sơ, mẫu thiết kế, lệnh sản xuất hoặc gửi yêu cầu in bù. Hệ thống tự tải và xác minh trước khi lưu. Ảnh nháp cũ trên thiết bị phải được tải lên và gắn vào bản ghi. Dung lượng ảnh tính vào hạn mức hosting. Sao lưu đồng thời thư mục ảnh và MariaDB ở nơi riêng. Không chép ảnh vào gói cài. Ảnh chưa gắn có thể bị dọn sau 24 giờ khi chạy dọn dẹp.
 
 ## Khi dùng R2
 

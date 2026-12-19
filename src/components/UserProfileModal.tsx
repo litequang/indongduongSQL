@@ -1,6 +1,6 @@
 import { Avatar } from "./private/Avatar";
 import { scrollToSection } from "./common";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck, KeyRound, UserRound } from "lucide-react";
 import { ROLE_LABELS } from "../../shared/contracts";
@@ -8,7 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import { userRepository } from "../repositories/userRepository";
 import { api, json } from "../services/api";
 import { Button } from "./ui/button";
-import { ImageAttachment } from "./private/ImageAttachment";
+import { type ImageHandle, ImageAttachment } from "./private/ImageAttachment";
 import { PageHeader, FormField, Message, ConfirmDialog } from "./common";
 export function UserProfileModal() {
   const { user, refresh } = useAuth();
@@ -24,12 +24,19 @@ export function UserProfileModal() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [revoke, setRevoke] = useState(false);
+  const attachment = useRef<ImageHandle>(null);
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setNotice("");
     setError("");
     try {
-      const result = await userRepository.update(user!.id, form);
+      const result = await userRepository.update(user!.id, {
+        ...form,
+        avatarRegistryId: attachment.current
+          ? await attachment.current.resolve()
+          : form.avatarRegistryId,
+      });
       setForm({
         name: result.user.name,
         phone: result.user.phone,
@@ -72,7 +79,12 @@ export function UserProfileModal() {
               <h2>Thông tin cá nhân</h2>
               <ShieldCheck size={17} />
             </div>
-            <form className="stack-form" onSubmit={save}>
+            <form
+              className="stack-form"
+              onSubmit={save}
+              onChange={() => setNotice("")}
+              inert={busy}
+            >
               <div className="profile-inline">
                 <Avatar user={user!} large />
                 <div>
@@ -101,12 +113,14 @@ export function UserProfileModal() {
                 />
               </div>
               <ImageAttachment
+                key={form.version}
+                uploadRef={attachment}
                 targetType="AVATAR"
                 targetId={user!.id}
                 slot="avatar"
                 value={form.avatarRegistryId}
                 onChange={(avatarRegistryId) =>
-                  setForm({ ...form, avatarRegistryId })
+                  setForm((current) => ({ ...current, avatarRegistryId }))
                 }
               />
               <FormField

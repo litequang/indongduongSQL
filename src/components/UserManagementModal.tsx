@@ -290,9 +290,7 @@ export function UserManagementModal() {
             onClose={() => setDetailId(null)}
           >
             <div className="profile-summary">
-              <span className="avatar avatar-large">
-                {detail.name.slice(0, 1)}
-              </span>
+              <Avatar user={detail} large />
               <h3>{detail.name}</h3>
               <p>@{detail.username}</p>
               <StatusBadge active={detail.active} />

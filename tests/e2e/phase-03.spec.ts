@@ -307,4 +307,44 @@ test.describe
     await page.reload();
     await expect(page.locator('img[alt="Ảnh đính kèm"]')).toBeVisible();
   });
+  test("design saves selected image directly", async ({ page }) => {
+    await login(page, "design");
+    await page.getByRole("button", { name: "Tạo mẫu", exact: true }).click();
+    await page
+      .getByLabel("Tên sản phẩm", { exact: true })
+      .fill("Mẫu ảnh riêng");
+    const png = await sharp({
+      create: { width: 40, height: 30, channels: 3, background: "#345678" },
+    })
+      .png()
+      .toBuffer();
+    await page.locator("input[type=file]").setInputFiles({
+      name: "anh-thu.png",
+      mimeType: "image/png",
+      buffer: png,
+    });
+    await page.getByRole("button", { name: "Lưu mẫu", exact: true }).click();
+    await expect(
+      page.locator('[role="dialog"] img.private-image').first(),
+    ).toBeVisible();
+  });
+  test("production saves selected image directly", async ({ page }) => {
+    await login(page, "production/" + production);
+    const png = await sharp({
+      create: { width: 40, height: 30, channels: 3, background: "#345678" },
+    })
+      .png()
+      .toBuffer();
+    await page.locator("input[type=file]").setInputFiles({
+      name: "anh-thu.png",
+      mimeType: "image/png",
+      buffer: png,
+    });
+    await page.getByRole("button", { name: "Lưu nháp", exact: true }).click();
+    await expect(page.getByText(/Đã lưu nháp/).first()).toBeVisible();
+    await page.reload();
+    await expect(page.locator('img[alt="Ảnh đính kèm"]')).toBeVisible();
+    const detail = await api(page.request, "/production-orders/" + production);
+    expect(detail.order.printImages[0].imageRegistryId).toBeTruthy();
+  });
 });

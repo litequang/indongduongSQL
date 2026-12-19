@@ -122,6 +122,78 @@ test.describe.serial("Phase 04 SQL parity", () => {
       /^blob:/,
     );
   });
+  test.describe("storage unavailable status", () => {
+    test.use({ serviceWorkers: "block" });
+    test("avatar saves directly even with stale disabled storage status", async ({
+      page,
+    }) => {
+      let checked = false;
+      await page.route("**/api/storage/status", (route) => {
+        checked = true;
+        return route.fulfill({ json: { enabled: false } });
+      });
+      await login(page, "profile");
+      const bytes = await sharp({
+        create: { width: 24, height: 24, channels: 3, background: "#567890" },
+      })
+        .png()
+        .toBuffer();
+      await page.locator("input[type=file]").setInputFiles({
+        name: "avatar-test.png",
+        mimeType: "image/png",
+        buffer: bytes,
+      });
+      await expect(
+        page.getByRole("button", { name: "Tải và xác minh ảnh" }),
+      ).toBeEnabled();
+      await expect.poll(() => checked).toBe(true);
+      const before = (await (await page.request.get("/api/auth/me")).json())
+        .user;
+      let rejectOnce = true;
+      await page.route("**/api/images/*/content", (route) => {
+        if (route.request().method() !== "PUT" || !rejectOnce)
+          return route.continue();
+        rejectOnce = false;
+        return route.fulfill({
+          status: 503,
+          json: {
+            error: {
+              code: "PRIVATE_DIRECTORY",
+              message: "Không thể ghi ảnh thử.",
+            },
+          },
+        });
+      });
+      await page
+        .getByRole("button", { name: "Lưu hồ sơ", exact: true })
+        .click();
+      await expect(
+        page.getByText("Không thể ghi ảnh thử.").first(),
+      ).toBeVisible();
+      await expect(page.getByText("Hồ sơ đã được cập nhật.")).toHaveCount(0);
+      expect(
+        (await (await page.request.get("/api/auth/me")).json()).user.version,
+      ).toEqual(before.version);
+      const uploaded = page.waitForResponse(
+        (r) => r.request().method() === "PUT" && r.url().endsWith("/content"),
+      );
+      await page
+        .getByRole("button", { name: "Lưu hồ sơ", exact: true })
+        .click();
+      await expect(page.getByText("Hồ sơ đã được cập nhật.")).toBeVisible();
+      const { registryId } = await (await uploaded).json();
+      expect(registryId).toBeTruthy();
+      await page.reload();
+      expect(
+        (await (await page.request.get("/api/auth/me")).json()).user
+          .avatarRegistryId,
+      ).toEqual(registryId);
+      await expect(page.locator(".account-link img")).toBeVisible();
+      expect(
+        await page.locator(".account-link img").getAttribute("src"),
+      ).toMatch(/^blob:/);
+    });
+  });
   test("late unauthorized response from a prior session cannot erase a new login", async ({
     browser,
   }) => {

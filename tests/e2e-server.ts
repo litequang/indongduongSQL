@@ -1,6 +1,7 @@
 import { prepareTestDatabase } from "./test-environment";
 import { createApp } from "../server/app";
 import { mountFrontend } from "../server/frontend";
+import { hostStore } from "../server/storage/host";
 import { objectFixture } from "./object-fixture";
 const { config, pool } = await prepareTestDatabase();
 Object.assign(process.env, {
@@ -16,7 +17,13 @@ Object.assign(process.env, {
 });
 config.APP_ORIGIN = "http://localhost:4173";
 const objects = await objectFixture();
-const app = await createApp(pool, config, objects.store);
+const app = await createApp(
+  pool,
+  config,
+  process.env.E2E_HOST_IMAGES === "1"
+    ? hostStore(objects.root, null)
+    : objects.store,
+);
 await mountFrontend(app, config);
 const server = app.listen(4173, "127.0.0.1");
 const stop = () =>

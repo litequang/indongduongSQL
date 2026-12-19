@@ -1,4 +1,11 @@
-import { useEffect, useId, useState } from "react";
+import {
+  useImperativeHandle,
+  useRef,
+  type Ref,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../context/AuthContext";
 import { api, json } from "../../services/api";
@@ -49,13 +56,16 @@ export function PrivateImage({ id, alt }: { id?: string | null; alt: string }) {
     <p role="status">{error || "Đang tải ảnh…"}</p>
   );
 }
+export type ImageHandle = { resolve: () => Promise<string | null> };
 export function ImageAttachment({
+  uploadRef,
   targetType,
   targetId,
   slot,
   value,
   onChange,
 }: {
+  uploadRef: Ref<ImageHandle>;
   targetType: "DESIGN" | "PRODUCTION" | "AVATAR" | "REPRINT";
   targetId: string;
   slot: string;
@@ -67,6 +77,8 @@ export function ImageAttachment({
   const [file, setFile] = useState<File | null>(null);
   const [notice, setNotice] = useState("");
   const [ticket, setTicket] = useState("");
+  const pending = useRef<Promise<string> | null>(null);
+  const selected = useRef(false);
   const status = useQuery({
     queryKey: ["storage-status"],
     queryFn: () =>
@@ -76,7 +88,7 @@ export function ImageAttachment({
     let alive = true;
     void deviceDraft(user!.id, targetId, slot)
       .then((f) => {
-        if (alive && f) {
+        if (alive && f && !selected.current) {
           setFile(f);
           setNotice("Đã khôi phục nháp ảnh trên thiết bị này.");
         }
@@ -97,11 +109,16 @@ export function ImageAttachment({
         method: "POST",
         body: json({ id, targetType, targetId }),
       });
-      await api("/images/" + id + "/content", {
-        method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
+      const result = await api<{ registryId: string }>(
+        "/images/" + id + "/content",
+        {
+          method: "PUT",
+          headers: { "Content-Type": file.type },
+          body: file,
+        },
+      );
+      if (result.registryId !== id)
+        throw new Error("Máy chủ chưa xác nhận ảnh. Vui lòng thử lại.");
       onChange(id);
       let cleared = true;
       await deviceDraft(user!.id, targetId, slot, null).catch(() => {
@@ -113,8 +130,22 @@ export function ImageAttachment({
           ? "Ảnh đã xác minh. Lưu bản ghi để gắn ảnh."
           : "Ảnh đã xác minh. Lưu bản ghi để gắn ảnh. Không xóa được nháp thiết bị; kiểm tra quyền lưu trữ của trình duyệt.",
       );
+      return id;
     },
   });
+  function uploadOnce() {
+    pending.current ??= upload.mutateAsync().finally(() => {
+      pending.current = null;
+    });
+    return pending.current;
+  }
+  useImperativeHandle(uploadRef, () => ({
+    resolve: () =>
+      pending.current ??
+      (file && selected.current
+        ? uploadOnce()
+        : Promise.resolve(value ?? null)),
+  }));
   return (
     <div className="image-attachment">
       <PrivateImage id={value} alt="Ảnh đính kèm" />
@@ -127,6 +158,11 @@ export function ImageAttachment({
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (!f) return;
+          e.target.value = "";
+          selected.current = true;
+          upload.reset();
+          setFile(null);
+          setTicket("");
           if (
             !["image/jpeg", "image/png", "image/webp"].includes(f.type) ||
             f.size > 5 * 1024 * 1024
@@ -135,9 +171,8 @@ export function ImageAttachment({
             return;
           }
           setFile(f);
-          setTicket("");
           setNotice(
-            "Ảnh đang ở bộ nhớ. Có thể lưu nháp thiết bị trước khi tải.",
+            "Ảnh sẽ tự tải khi bạn lưu biểu mẫu. Bản nháp trên thiết bị chỉ lưu trên máy này.",
           );
         }}
       />
@@ -165,30 +200,39 @@ export function ImageAttachment({
         </Button>
         <Button
           type="button"
-          disabled={!file || !status.data?.enabled || upload.isPending}
-          onClick={() => upload.mutate()}
+          disabled={!file || upload.isPending}
+          onClick={() => void uploadOnce().catch(() => {})}
         >
           {upload.isPending ? "Đang xác minh…" : "Tải và xác minh ảnh"}
         </Button>
-        {value && (
+        {file && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={upload.isPending}
+            onClick={() => {
+              setFile(null);
+              setTicket("");
+              upload.reset();
+              setNotice("");
+            }}
+          >
+            Hủy chọn ảnh
+          </Button>
+        )}
+        {value && !file && (
           <Button type="button" variant="ghost" onClick={() => onChange(null)}>
             Bỏ ảnh khỏi phiên bản mới
           </Button>
         )}
       </div>
-      {status.data?.provider && (
+      {status.data?.enabled && status.data.provider && (
         <p>
           Ảnh lưu riêng trên{" "}
-          {status.data.provider === "host" ? "hosting" : "R2"}. Sau khi tải, hãy
-          lưu bản ghi để gắn ảnh.
+          {status.data.provider === "host" ? "hosting" : "R2"}.
         </p>
       )}
-      {status.data && !status.data.enabled && (
-        <p>
-          Kho ảnh chưa được cấu hình. Bạn vẫn có thể lưu nháp ảnh trên thiết bị.
-        </p>
-      )}
-      {status.error && <Message>{status.error.message}</Message>}
+
       {(notice || upload.error) && (
         <Message>{upload.error?.message || notice}</Message>
       )}

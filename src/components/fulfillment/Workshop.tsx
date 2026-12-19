@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type {
   FinishingEntry,
@@ -14,7 +14,11 @@ import { useAuth } from "../../context/AuthContext";
 import { canEditSales } from "../../../shared/business";
 import { useAccess } from "../../services/access";
 import { api } from "../../services/api";
-import { ImageAttachment, PrivateImage } from "../private/ImageAttachment";
+import {
+  type ImageHandle,
+  ImageAttachment,
+  PrivateImage,
+} from "../private/ImageAttachment";
 import { Button } from "../ui/button";
 import { Message } from "../common";
 import {
@@ -159,18 +163,24 @@ export function LineAction({
     </div>
   );
 }
-function Evidence({ id }: { id: string }) {
+function Evidence({
+  id,
+  attachment,
+}: {
+  id: string;
+  attachment: React.Ref<ImageHandle>;
+}) {
   const [value, set] = useState<string | null>(null);
   return (
     <>
       <ImageAttachment
+        uploadRef={attachment}
         targetType="REPRINT"
         targetId={id}
         slot="defect"
         value={value}
         onChange={set}
       />
-      <input type="hidden" name="image" value={value ?? ""} />
     </>
   );
 }
@@ -182,6 +192,7 @@ export function Defects({
   remaining?: number;
 }) {
   const { user } = useAuth();
+  const attachment = useRef<ImageHandle>(null);
   if (!entry.salesCode || entry.accepted === null) return null;
   const options = [
     {
@@ -222,17 +233,17 @@ export function Defects({
                     />
                     <NoteField required label="Lý do" />
                     {action === "request-reprint" ? (
-                      <Evidence id={entry.id} />
+                      <Evidence id={entry.id} attachment={attachment} />
                     ) : (
                       <p>Số túi này sẽ được trừ khỏi tồn khả dụng.</p>
                     )}
                   </>
                 ),
-                data: (f) => ({
+                data: async (f) => ({
                   ...withNote(f),
                   quantity: Number(f.get("qty")),
                   ...(action === "request-reprint"
-                    ? { imageId: f.get("image") || null }
+                    ? { imageId: (await attachment.current?.resolve()) ?? null }
                     : {}),
                 }),
               }}

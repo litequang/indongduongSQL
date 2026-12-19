@@ -1,5 +1,9 @@
-import { useState, type FormEvent } from "react";
-import { ImageAttachment, PrivateImage } from "../private/ImageAttachment";
+import { useRef, useState, type FormEvent } from "react";
+import {
+  type ImageHandle,
+  ImageAttachment,
+  PrivateImage,
+} from "../private/ImageAttachment";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Grid2X2, ImageOff, List, Plus } from "lucide-react";
 import {
@@ -371,15 +375,19 @@ function DesignEditor({
   }));
   const [tags, setTags] = useState(draft.tags.join(", "));
   const [error, setError] = useState("");
+  const attachment = useRef<ImageHandle>(null);
   const save = useMutation({
-    mutationFn: (input: DesignInput) =>
-      design
+    mutationFn: async (input: DesignInput) => {
+      if (attachment.current)
+        input.imageRegistryId = await attachment.current.resolve();
+      return design
         ? write<{ design: SavedDesign }>(
             "saved-designs/" + id,
             { ...input, version: design.version },
             "PATCH",
           )
-        : write<{ design: SavedDesign }>("saved-designs", { ...input, id }),
+        : write<{ design: SavedDesign }>("saved-designs", { ...input, id });
+    },
     onSuccess: (value) => onSaved(value.design),
   });
   const fields = [
@@ -418,7 +426,7 @@ function DesignEditor({
       title={design ? "Tạo phiên bản mẫu" : "Tạo mẫu thiết kế"}
       description="Đơn đã chọn phiên bản trước vẫn giữ nguyên thông tin mẫu."
     >
-      <form className="business-form" onSubmit={submit}>
+      <form className="business-form" onSubmit={submit} inert={save.isPending}>
         <div className="form-grid">
           <CustomerPicker
             id="design-customer"
@@ -482,6 +490,7 @@ function DesignEditor({
           </FormField>
         </div>
         <ImageAttachment
+          uploadRef={attachment}
           targetType="DESIGN"
           targetId={id}
           slot="design"

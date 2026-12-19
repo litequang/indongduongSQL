@@ -256,7 +256,9 @@ export interface Command {
   label?: string;
   version?: number;
   fields?: ReactNode;
-  data?: (form: FormData) => Record<string, unknown>;
+  data?: (
+    form: FormData,
+  ) => Record<string, unknown> | Promise<Record<string, unknown>>;
   onSuccess?: (result: FulfillmentResult) => void;
 }
 export function CommandForm({
@@ -272,7 +274,11 @@ export function CommandForm({
   const lock = useRef(false);
   const request = useRef<{ key: string; id: string } | null>(null);
   const mutation = useMutation({
-    mutationFn: (payload: Record<string, unknown>) => {
+    mutationFn: async (form: FormData) => {
+      const payload = {
+        version: command.version,
+        ...(await command.data?.(form)),
+      };
       const key = JSON.stringify(payload);
       if (request.current?.key !== key)
         request.current = { key, id: crypto.randomUUID() };
@@ -301,13 +307,14 @@ export function CommandForm({
   return (
     <form
       className="business-form fulfillment-command"
+      inert={mutation.isPending}
       aria-label={heading}
       onSubmit={(event) => {
         event.preventDefault();
         if (lock.current) return;
         const form = new FormData(event.currentTarget);
         lock.current = true;
-        mutation.mutate({ version: command.version, ...command.data?.(form) });
+        mutation.mutate(form);
       }}
     >
       <h3>{heading}</h3>

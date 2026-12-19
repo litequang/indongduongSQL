@@ -41,5 +41,9 @@ export async function objectFixture() {
       });
     },
   };
-  return { store, cleanup: () => rm(root, { recursive: true, force: true }) };
+  return {
+    root,
+    store,
+    cleanup: () => rm(root, { recursive: true, force: true }),
+  };
 }

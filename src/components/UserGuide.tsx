@@ -22,7 +22,7 @@ const steps = [
   ],
   [
     "Ảnh và hồ sơ",
-    "Chọn JPEG/PNG/WebP, tải và xác minh, sau đó lưu bản ghi để gắn ảnh. Khi chưa cấu hình R2, ảnh lưu trong thư mục riêng trên hosting. Khi bật R2, kỹ thuật có thể chuyển ảnh cũ trong Lưu trữ hình ảnh. Nháp thiết bị bị xóa khi đăng xuất; nháp đã lưu lên máy chủ vẫn còn. Avatar được thay trong Hồ sơ cá nhân.",
+    "Chọn JPEG/PNG/WebP rồi lưu bản ghi để tự tải và gắn ảnh. Với nháp ảnh khôi phục từ thiết bị, bấm Tải và xác minh ảnh trước khi lưu. Khi chưa cấu hình R2, ảnh lưu trong thư mục riêng trên hosting. Khi bật R2, kỹ thuật có thể chuyển ảnh cũ trong Lưu trữ hình ảnh. Nháp thiết bị bị xóa khi đăng xuất; nháp đã lưu lên máy chủ vẫn còn. Avatar được thay trong Hồ sơ cá nhân.",
   ],
   [
     "Báo cáo",

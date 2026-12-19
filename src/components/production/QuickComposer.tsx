@@ -28,7 +28,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { FormField, Message, PageHeader } from "../common";
 import { endpoint, write } from "../business/common";
-import { ImageAttachment } from "../private/ImageAttachment";
+import { type ImageHandle, ImageAttachment } from "../private/ImageAttachment";
 import { createSynchronousSubmissionLock } from "../../../shared/submission-lock";
 import { useAccess } from "../../services/access";
 
@@ -140,6 +140,7 @@ export function QuickComposer({
   const [tagsText, setTagsText] = useState(input.tags.join(", "));
   const access = useAccess();
   const lock = useRef(createSynchronousSubmissionLock());
+  const attachments = useRef(new Map<string, ImageHandle>());
   const createPayload = useRef<ProductionInput | null>(null);
   const dispatchKey = useRef(crypto.randomUUID());
   const sources = useQuery({
@@ -178,6 +179,10 @@ export function QuickComposer({
             .map((s) => s.trim())
             .filter(Boolean),
         });
+        for (const image of candidate.printImages) {
+          const handle = attachments.current.get(image.id);
+          if (handle) image.imageRegistryId = await handle.resolve();
+        }
         let result = saved;
         if (result) {
           const remote = await api<ProductionDetail>(
@@ -804,6 +809,10 @@ export function QuickComposer({
                   Bỏ bình bài
                 </Button>
                 <ImageAttachment
+                  uploadRef={(handle) => {
+                    if (handle) attachments.current.set(i.id, handle);
+                    else attachments.current.delete(i.id);
+                  }}
                   targetType="PRODUCTION"
                   targetId={id}
                   slot={i.id}

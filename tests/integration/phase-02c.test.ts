@@ -1,3 +1,6 @@
+import sharp from "sharp";
+import { hostStore } from "../../server/storage/host";
+import { objectFixture } from "../object-fixture";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -11,7 +14,10 @@ import { Client } from "./http-client";
 
 test("Phase 02C real MariaDB and authenticated HTTP", async (t) => {
   const { pool, config } = await prepareTestDatabase();
-  const app = await createApp(pool, config);
+  const objects = await objectFixture();
+  t.after(objects.cleanup);
+  const store = hostStore(objects.root, null);
+  const app = await createApp(pool, config, store);
   let server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
@@ -606,7 +612,37 @@ test("Phase 02C real MariaDB and authenticated HTTP", async (t) => {
           .status,
         409,
       );
-      const rr = await command(finisher.client, request, 3, reason);
+      const imageId = randomUUID();
+      await must(
+        finisher.client,
+        "/images",
+        "POST",
+        { id: imageId, targetType: "REPRINT", targetId: defective.id },
+        201,
+      );
+      const png = await sharp({
+        create: { width: 20, height: 20, channels: 3, background: "#432abc" },
+      })
+        .png()
+        .toBuffer();
+      const upload = await fetch(
+        origin + "/api/images/" + imageId + "/content",
+        {
+          method: "PUT",
+          headers: {
+            Origin: origin,
+            Cookie: finisher.client.cookie,
+            "X-CSRF-Token": finisher.client.csrf,
+            "Content-Type": "image/png",
+          },
+          body: new Uint8Array(png),
+        },
+      );
+      assert.equal(upload.status, 200);
+      const rr = await command(finisher.client, request, 3, {
+        ...reason,
+        imageId,
+      });
       assert.equal((await action(warehouse, request, 3, reason)).status, 409);
       const review = work(rr.id, "review-reprint");
       const decision = { approve: true, note: "Đúng số lượng" };
@@ -637,6 +673,7 @@ test("Phase 02C real MariaDB and authenticated HTTP", async (t) => {
         note: "Giấy và mực",
       });
       const results = await must(manager, "/reprints");
+      assert.equal(results.items[0].imageId, imageId);
       assert.equal(Number(results.items[0].cost), 120000);
       assert.equal(results.items[0].spoilage, 3);
       assert.equal((await must(designer, "/reprints")).items[0].cost, null);
@@ -1114,7 +1151,7 @@ test("Phase 02C real MariaDB and authenticated HTTP", async (t) => {
       const balances = await must(warehouse, "/finished-goods");
       const histories = await must(sale, "/shipments");
       await closeServer();
-      server = (await createApp(pool, config)).listen(
+      server = (await createApp(pool, config, store)).listen(
         address.port,
         "127.0.0.1",
       );
