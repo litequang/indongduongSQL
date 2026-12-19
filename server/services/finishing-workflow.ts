@@ -203,7 +203,7 @@ export async function actTask(
   return { id, version };
 }
 
-async function acceptOutput(
+export async function acceptOutput(
   db: PoolConnection,
   r: RowDataPacket,
   input: Extract<TaskInput, { action: "accept" }>,
@@ -211,11 +211,22 @@ async function acceptOutput(
 ) {
   if (r.accepted_at)
     throw conflict("ALREADY_INSPECTED", "Bàn giao đã được nghiệm thu.");
-  if (r.replacement || r.allocation_kind === "REPRINT")
-    throw conflict(
-      "REPLACEMENT_POLICY_PENDING",
-      "Chờ xác nhận cách xử lý sản lượng gốc và sản lượng in lại.",
+  if (r.replacement || r.allocation_kind === "REPRINT") {
+    const [request] = await rows(
+      db,
+      "SELECT id FROM reprint_requests WHERE allocation_id=? AND status='RUNNING' AND quantity=? AND root_id=? FOR UPDATE",
+      [r.allocation_id, r.quantity, r.source_allocation_id],
     );
+    if (!request)
+      throw conflict(
+        "REPRINT_APPROVAL_REQUIRED",
+        "Lô thay thế chưa có phê duyệt khớp với sản lượng.",
+      );
+    await db.execute(
+      "UPDATE reprint_requests SET status='INSPECTED',version=version+1 WHERE id=?",
+      [request.id],
+    );
+  }
   if (input.accepted + input.rejected + input.short !== r.quantity)
     throw conflict(
       "QUANTITY_MISMATCH",
@@ -226,9 +237,9 @@ async function acceptOutput(
   if (r.sales_item_id) {
     const [total] = await rows(
       db,
-      `SELECT COALESCE(SUM(a.accepted_quantity),0) AS n FROM finished_goods_acceptances a
-      JOIN production_finishing_handoffs h ON h.id=a.id JOIN production_allocations pa ON pa.id=h.allocation_id
-      WHERE pa.sales_item_id=?`,
+      `SELECT COALESCE(SUM(a.accepted_quantity-COALESCE(g.quarantined,0)),0) AS n FROM finished_goods_acceptances a
+      JOIN production_finishing_handoffs h ON h.id=a.id LEFT JOIN production_allocations pa ON pa.id=h.allocation_id LEFT JOIN finished_goods g ON g.id=h.id
+      WHERE COALESCE(pa.sales_item_id,h.direct_item_id)=?`,
       [r.sales_item_id],
     );
     if (Number(total.n) + input.accepted > r.ordered)
@@ -254,8 +265,15 @@ async function acceptOutput(
     );
     await db.execute(
       `INSERT INTO inventory_movements(good_id,kind,quantity,available_delta,actor_id,actor_name)
-      VALUES(?,'ACCEPTED',?,?,?,?)`,
-      [r.handoff_id, input.accepted, input.accepted, actor.id, actor.name],
+      VALUES(?,?,?,?,?,?)`,
+      [
+        r.handoff_id,
+        r.source_lot_id ? "TRANSFERRED" : "ACCEPTED",
+        input.accepted,
+        input.accepted,
+        actor.id,
+        actor.name,
+      ],
     );
   }
 }

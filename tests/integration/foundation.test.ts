@@ -125,6 +125,7 @@ test("real MariaDB / HTTP SQL foundation acceptance", async (t) => {
             "006_fulfillment.sql",
             "007_private_operations.sql",
             "008_access_profiles.sql",
+            "009_workshop.sql",
           ]);
           const [source] = await rows(
             pool,

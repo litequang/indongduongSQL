@@ -1,7 +1,8 @@
 import { loadConfig } from "../config";
 import { createPool } from "./pool";
 import { migrate } from "./migrate";
-const config = loadConfig();
+// Schema changes do not bootstrap accounts. The web server still validates its own secret.
+const config = loadConfig({ ...process.env, SETUP_SECRET: "" });
 const pool = createPool(config);
 try {
   const applied = await migrate(pool, config.DB_NAME);

@@ -1,3 +1,4 @@
+import { Reprints } from "../fulfillment/Workshop";
 import { ProductionOverview, PrintStatus } from "./ProductionOverview";
 import { Plus } from "lucide-react";
 import { useAccess } from "../../services/access";
@@ -194,9 +195,9 @@ export function Production({
                   Tạo lệnh in bổ sung
                 </Button>
                 {o.status === "PRINTED" && (
-                  <Button variant="outline" onClick={() => newRun("REPRINT")}>
-                    Tạo lệnh in lại
-                  </Button>
+                  <a href="#production" className="fulfillment-link">
+                    Xem yêu cầu in bù
+                  </a>
                 )}
               </div>
             )}
@@ -250,9 +251,7 @@ export function Production({
                   (h.inspected
                     ? "Đã nghiệm thu"
                     : FULFILLMENT_LABELS[h.taskStatus ?? "PENDING_RECEIPT"])}
-              {h.replacement
-                ? " · Sản lượng thay thế, cần đối soát nghiệm thu"
-                : ""}
+              {h.replacement ? " · Sản lượng in bù" : ""}
             </p>
           ))}
         </section>
@@ -300,15 +299,26 @@ export function Production({
     );
   }
   return (
-    <ProductionList
-      plates={plates}
-      onCreate={() => {
-        setSeed(
-          productionFields.parse({ title: "Lệnh sản xuất", totalSheets: 0 }),
-        );
-        location.hash = "production/new";
-      }}
-    />
+    <>
+      {" "}
+      {!plates && !["PRINTER", "SALE"].includes(user!.role) && (
+        <Reprints
+          create={(s) => {
+            setSeed(s);
+            location.hash = "production/new";
+          }}
+        />
+      )}
+      <ProductionList
+        plates={plates}
+        onCreate={() => {
+          setSeed(
+            productionFields.parse({ title: "Lệnh sản xuất", totalSheets: 0 }),
+          );
+          location.hash = "production/new";
+        }}
+      />
+    </>
   );
 }
 function productionFieldsOnly(o: ProductionOrder): ProductionInput {

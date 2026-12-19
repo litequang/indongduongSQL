@@ -1,3 +1,4 @@
+import { LineAction } from "./Workshop";
 import { Check, Circle, Clock3 } from "lucide-react";
 import type {
   OrderProgress,
@@ -93,6 +94,7 @@ export function ProductChecklist({
                 ) : null)}
             </div>
             <ProductMetrics item={item} />
+            {!confirm && <LineAction order={order} item={item} />}
           </li>
         );
       })}
@@ -116,7 +118,7 @@ export function ProductMetrics({ item }: { item: ProductProgress }) {
         </p>
       )}
       {item.replacementPending > 0 && (
-        <p>In lại chờ chính sách {localNumber(item.replacementPending)}</p>
+        <p>In bù chờ nghiệm thu {localNumber(item.replacementPending)}</p>
       )}
       {item.reason && !item.dispatched && <p>{item.reason}</p>}
     </>

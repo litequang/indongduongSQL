@@ -11,7 +11,7 @@ async function products(db: Db, id: string): Promise<ProductProgress[]> {
     db,
     `SELECT i.*,
     COALESCE(a.allocated,0) AS allocated, COALESCE(a.pending,0) AS pending,
-    COALESCE(f.printed,0) AS printed, COALESCE(f.checked,0) AS checked,
+    COALESCE(f.receiving,0) AS receiving, COALESCE(f.printed,0) AS printed, COALESCE(f.checked,0) AS checked,
     COALESCE(f.accepted,0) AS accepted, COALESCE(f.rejected,0) AS rejected,
     COALESCE(f.short,0) AS short, COALESCE(f.available,0) AS available,
     COALESCE(f.replacement,0) AS replacement, COALESCE(f.in_finishing,0) AS in_finishing,
@@ -25,19 +25,20 @@ async function products(db: Db, id: string): Promise<ProductProgress[]> {
       WHERE si.order_id=? AND pa.state='ACTIVE' GROUP BY pa.sales_item_id
     ) a ON a.sales_item_id=i.id
     LEFT JOIN (
-      SELECT pa.sales_item_id,
+      SELECT si.id AS sales_item_id,
         SUM(IF(pa.kind='OUTPUT',h.quantity,0)) AS printed,
-        SUM(IF(pa.kind='OUTPUT' AND t.status IN ('COMPLETED','CANCELLED'),h.quantity,0)) AS checked,
-        SUM(COALESCE(fga.accepted_quantity,0)) AS accepted, SUM(COALESCE(fga.rejected_quantity,0)) AS rejected,
+        SUM(IF((pa.kind='OUTPUT' OR h.direct_item_id IS NOT NULL) AND t.status IN ('COMPLETED','CANCELLED'),h.quantity,0)) AS checked,
+        SUM(COALESCE(fga.accepted_quantity,0)-COALESCE(g.quarantined,0)) AS accepted, SUM(COALESCE(fga.rejected_quantity,0)) AS rejected,
         SUM(COALESCE(fga.short_quantity,0)) AS short, SUM(COALESCE(g.remaining_quantity,0)) AS available,
-        SUM(IF(pa.kind='REPRINT',h.quantity,0)) AS replacement,
-        SUM(pa.kind='OUTPUT' AND t.status IN ('CLAIMED','IN_PROGRESS')) AS in_finishing
-      FROM production_finishing_handoffs h JOIN production_allocations pa ON pa.id=h.allocation_id
-      JOIN sales_order_items si ON si.id=pa.sales_item_id
+        SUM(IF(pa.kind='REPRINT' AND fga.id IS NULL,h.quantity,0)) AS replacement,
+        SUM(IF(h.direct_item_id IS NOT NULL AND fga.id IS NULL,h.quantity,0)) AS receiving,
+        SUM((pa.kind='OUTPUT' OR h.direct_item_id IS NOT NULL) AND t.status IN ('CLAIMED','IN_PROGRESS')) AS in_finishing
+      FROM production_finishing_handoffs h LEFT JOIN production_allocations pa ON pa.id=h.allocation_id
+      JOIN sales_order_items si ON si.id=COALESCE(pa.sales_item_id,h.direct_item_id)
       LEFT JOIN finishing_tasks t ON t.id=h.id LEFT JOIN finished_goods_acceptances fga ON fga.id=h.id
       LEFT JOIN finished_goods g ON g.id=h.id
-      WHERE si.order_id=? AND pa.state='ACTIVE' AND h.quantity>0 AND h.superseded_at IS NULL
-      GROUP BY pa.sales_item_id
+      WHERE si.order_id=? AND (pa.state='ACTIVE' OR h.direct_item_id IS NOT NULL) AND h.quantity>0 AND h.superseded_at IS NULL
+      GROUP BY si.id
     ) f ON f.sales_item_id=i.id
     LEFT JOIN (
       SELECT l.sales_item_id,SUM(l.quantity) AS dispatched
@@ -56,15 +57,29 @@ async function products(db: Db, id: string): Promise<ProductProgress[]> {
     const available = Number(r.available);
     const replacementPending = Number(r.replacement);
     const requiresProduction = !!r.requires_production;
+    const intakeRemaining = Math.max(
+      0,
+      ordered - accepted - Number(r.receiving),
+    );
     const designReady =
       r.design_queue_status === "READY_FOR_PRODUCTION" || allocated > 0;
     let status = r.status as string;
     let reason: string | null = null;
     if (status !== "NEW") {
       if (!requiresProduction) {
-        reason = r.requires_finishing
-          ? "Chờ xác nhận nguồn bán thành phẩm để gia công."
-          : "Chờ xác nhận nguồn hàng nhập thẳng kho.";
+        if (accepted === ordered) {
+          status = "WAREHOUSE_READY";
+          if (available < ordered)
+            reason = "Tồn khả dụng chưa đủ số lượng đặt.";
+        } else if (Number(r.receiving) > 0) {
+          status = Number(r.in_finishing) ? "FINISHING" : "READY_FOR_FINISHING";
+          reason = "Đang chờ gia công hoặc nghiệm thu.";
+        } else {
+          status = "CONFIRMED";
+          reason = r.requires_finishing
+            ? "Chờ xác nhận nguồn bán thành phẩm để gia công."
+            : "Chờ xác nhận nguồn hàng nhập thẳng kho.";
+        }
       } else if (Number(r.pending) > 0) {
         status = "IN_PRODUCTION";
         reason = "Còn lệnh in chưa hoàn tất.";
@@ -84,7 +99,7 @@ async function products(db: Db, id: string): Promise<ProductProgress[]> {
       } else if (accepted < ordered) {
         status = "PRODUCTION_COMPLETED";
         reason = replacementPending
-          ? "Sản lượng in lại đang chờ chính sách nghiệm thu."
+          ? "Lệnh in bù đang chờ nghiệm thu."
           : "Chưa nghiệm thu đủ số lượng đặt.";
       } else {
         status = "WAREHOUSE_READY";
@@ -106,6 +121,8 @@ async function products(db: Db, id: string): Promise<ProductProgress[]> {
       dispatched: Number(r.dispatched),
       requiresProduction,
       requiresFinishing: !!r.requires_finishing,
+      supply: r.supply,
+      intakeRemaining,
       replacementPending,
       designReady,
       reason,

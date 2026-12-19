@@ -13,6 +13,21 @@ export async function targetAuthority(
   actor: User,
   write: boolean,
 ) {
+  if (type === "REPRINT") {
+    const [task] = await rows(
+      db,
+      "SELECT claimed_by,assigned_to FROM finishing_tasks WHERE id=?",
+      [id],
+    );
+    if (!task) return false;
+    if (actor.role === "FINISHER")
+      return (task.claimed_by ?? task.assigned_to) === actor.id;
+    return (
+      actor.role === "WAREHOUSE" ||
+      (!write &&
+        ["ADMIN", "MANAGER", "DEVELOPER", "DESIGNER"].includes(actor.role))
+    );
+  }
   if (type === "AVATAR") {
     const target = await getUser(db, id);
     if (!target) return false;
@@ -75,8 +90,8 @@ export async function registryImage(
     throw new ApiError(404, "NOT_FOUND", "Không tìm thấy ảnh.");
   const [linked] = await rows(
     db,
-    `SELECT id FROM design_versions WHERE image_registry_id=? UNION ALL SELECT id FROM production_print_images WHERE image_registry_id=? UNION ALL SELECT id FROM users WHERE avatar_registry_id=? LIMIT 1`,
-    [id, id, id],
+    `SELECT id FROM design_versions WHERE image_registry_id=? UNION ALL SELECT id FROM production_print_images WHERE image_registry_id=? UNION ALL SELECT id FROM users WHERE avatar_registry_id=? UNION ALL SELECT id FROM reprint_requests WHERE image_id=? LIMIT 1`,
+    [id, id, id, id],
   );
   if (!linked && image.owner_id !== actor.id)
     throw new ApiError(404, "NOT_FOUND", "Không tìm thấy ảnh.");
@@ -107,8 +122,8 @@ export async function validateImageLink(
   // Existing references can be reused by authorized editors; unattached uploads remain owner private.
   const [linked] = await rows(
     db,
-    "SELECT id FROM design_versions WHERE image_registry_id=? UNION ALL SELECT id FROM production_print_images WHERE image_registry_id=? UNION ALL SELECT id FROM users WHERE avatar_registry_id=? LIMIT 1",
-    [id, id, id],
+    "SELECT id FROM design_versions WHERE image_registry_id=? UNION ALL SELECT id FROM production_print_images WHERE image_registry_id=? UNION ALL SELECT id FROM users WHERE avatar_registry_id=? UNION ALL SELECT id FROM reprint_requests WHERE image_id=? LIMIT 1",
+    [id, id, id, id],
   );
   if (!linked && image.owner_id !== actor)
     throw new ApiError(403, "FORBIDDEN", "Ảnh thuộc người dùng khác.");

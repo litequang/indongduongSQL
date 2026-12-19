@@ -182,16 +182,20 @@ async function reserve(db: PoolConnection, id: string) {
           "REPRINT_SOURCE_INVALID",
           "In lại cần phân bổ sản phẩm gốc đã in xong.",
         );
-      const [used] = await rows(
+      const [approval] = await rows(
         db,
-        "SELECT COALESCE(SUM(quantity),0) n FROM production_allocations WHERE source_allocation_id=? AND state='ACTIVE'",
+        "SELECT * FROM reprint_requests WHERE root_id=? AND status='APPROVED' FOR UPDATE",
         [source.id],
       );
-      const proposed = allocations
-        .filter((v) => v.source_allocation_id === source.id)
-        .reduce((n, v) => n + v.quantity, 0);
-      if (Number(used.n) + proposed > source.quantity)
-        throw conflict("REPRINT_EXCEEDED", "Số lượng in lại vượt phân bổ gốc.");
+      if (!approval || approval.quantity !== a.quantity)
+        throw conflict(
+          "REPRINT_APPROVAL_REQUIRED",
+          "Cần yêu cầu in bù đã duyệt đúng số lượng và đúng phân bổ gốc.",
+        );
+      await db.execute(
+        "UPDATE reprint_requests SET allocation_id=?,status='RUNNING',version=version+1 WHERE id=?",
+        [a.id, approval.id],
+      );
     }
   }
   for (const [itemId, requested] of demand) {
@@ -457,6 +461,23 @@ export async function actProduction(
           "TECHNICAL_REQUIRED",
           "Cần hướng dẫn gốc và số tờ in lớn hơn 0.",
         );
+      if (r.run_kind === "REPRINT") {
+        const [invalid] = await rows(
+          db,
+          `SELECT i.id FROM production_items i LEFT JOIN production_allocations a ON a.production_item_id=i.id AND a.kind='REPRINT' WHERE i.order_id=? AND a.id IS NULL LIMIT 1`,
+          [id],
+        );
+        const [valid] = await rows(
+          db,
+          "SELECT id FROM production_items WHERE order_id=? LIMIT 1",
+          [id],
+        );
+        if (invalid || !valid)
+          throw conflict(
+            "REPRINT_SOURCE_REQUIRED",
+            "Mỗi sản phẩm in bù cần liên kết lệnh gốc.",
+          );
+      }
       await reserve(db, id);
       const code = await businessCode(db, "production_orders");
       await db.execute(
@@ -790,6 +811,10 @@ export async function actProduction(
       );
       if (input.accept) {
         target = "CANCELLED";
+        await db.execute(
+          `UPDATE reprint_requests rr JOIN production_allocations a ON a.id=rr.allocation_id JOIN production_items i ON i.id=a.production_item_id SET rr.status='APPROVED',rr.allocation_id=NULL,rr.version=rr.version+1 WHERE i.order_id=? AND rr.status='RUNNING'`,
+          [id],
+        );
         await db.execute(
           "UPDATE production_allocations a JOIN production_items i ON i.id=a.production_item_id SET a.state='RELEASED',a.released_at=CURRENT_TIMESTAMP(3) WHERE i.order_id=? AND a.state='ACTIVE'",
           [id],

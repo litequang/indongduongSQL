@@ -1,4 +1,5 @@
 import type { OrderProgress } from "../../../shared/fulfillment";
+import { LineAction } from "../fulfillment/Workshop";
 import { ProductMetrics, ProgressPanel } from "../fulfillment/Progress";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -102,6 +103,7 @@ const blankItem = (): SalesItemInput => ({
   productionRequirements: "",
   finishingRequirements: "",
   note: "",
+  supply: "EXTERNAL",
   requiresProduction: true,
   requiresFinishing: true,
   isUrgent: false,
@@ -474,6 +476,9 @@ function SalesDetails({
               {metrics && order.status !== "DRAFT" && (
                 <div className="fulfillment-product-metrics">
                   <ProductMetrics item={metrics} />
+                  {progress.data && (
+                    <LineAction order={progress.data} item={metrics} sale />
+                  )}
                 </div>
               )}
               <BusinessFields
@@ -904,6 +909,51 @@ function SalesItemEditor({
           }
         />
       </div>
+      <FormField id={prefix + "route"} label="Quy trình sản phẩm">
+        <select
+          id={prefix + "route"}
+          value={
+            item.requiresProduction
+              ? item.requiresFinishing
+                ? "PRINT_FINISH"
+                : "PRINT"
+              : item.requiresFinishing
+                ? "FINISH"
+                : item.supply === "STOCK"
+                  ? "STOCK"
+                  : "DIRECT"
+          }
+          onChange={(e) => {
+            const v = e.target.value;
+            onChange({
+              requiresProduction: v.startsWith("PRINT"),
+              requiresFinishing: v.endsWith("FINISH"),
+              supply: v === "STOCK" ? "STOCK" : "EXTERNAL",
+            });
+          }}
+        >
+          <option value="PRINT_FINISH">In và gia công</option>
+          <option value="PRINT">Chỉ in</option>
+          <option value="FINISH">Chỉ gia công</option>
+          <option value="DIRECT">Thành phẩm nhập ngoài</option>
+          <option value="STOCK">Giữ hàng từ tồn có sẵn</option>
+        </select>
+      </FormField>
+      {!item.requiresProduction && item.requiresFinishing && (
+        <FormField id={prefix + "source"} label="Nguồn bán thành phẩm">
+          <select
+            id={prefix + "source"}
+            value={item.supply}
+            onChange={(e) =>
+              onChange({ supply: e.target.value as SalesItemInput["supply"] })
+            }
+          >
+            <option value="EXTERNAL">Đơn vị bên ngoài</option>
+            <option value="CUSTOMER">Khách giao</option>
+            <option value="INTERNAL">Xưởng tự làm</option>
+          </select>
+        </FormField>
+      )}
       <details className="business-item-options">
         <summary>Quy cách, yêu cầu và mẫu thiết kế</summary>
         <div className="form-grid three">
@@ -968,7 +1018,6 @@ function SalesItemEditor({
         <div className="business-inline business-checks">
           {(
             [
-              ["requiresProduction", "Yêu cầu sản xuất"],
               ["requiresFinishing", "Yêu cầu gia công"],
               ["isUrgent", "Khẩn"],
             ] as const
@@ -976,6 +1025,9 @@ function SalesItemEditor({
             <label key={key}>
               <input
                 type="checkbox"
+                disabled={
+                  key === "requiresFinishing" && !item.requiresProduction
+                }
                 checked={item[key]}
                 onChange={(event) => onChange({ [key]: event.target.checked })}
               />{" "}

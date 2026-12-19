@@ -1,3 +1,4 @@
+import { Defects } from "./Workshop";
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -230,7 +231,6 @@ export function FinishingPane({ detail }: { detail: FinishingDetail }) {
   if (
     ended &&
     entry.accepted === null &&
-    !entry.replacement &&
     (canEditSales(actor.role) ||
       (actor.role === "FINISHER" &&
         (entry.claimedBy ?? entry.assignedTo) === actor.id))
@@ -306,8 +306,10 @@ export function FinishingPane({ detail }: { detail: FinishingDetail }) {
       <BusinessFields
         items={[
           {
-            label: "Lệnh nguồn",
-            value: (
+            label: "Nguồn",
+            value: !entry.productionId ? (
+              entry.productionCode + " · " + entry.productionNote
+            ) : (
               <a
                 className="fulfillment-link"
                 href={"#production/" + entry.productionId}
@@ -330,13 +332,14 @@ export function FinishingPane({ detail }: { detail: FinishingDetail }) {
             : []),
         ]}
       />
+      <Defects entry={entry} />{" "}
       {entry.replacement && (
         <Message>
           Sản lượng in lại
           {entry.sourceProductionCode
             ? " từ " + entry.sourceProductionCode
             : ""}
-          . Chờ quyết định nghiệm thu thay thế.
+          . Chỉ phần đạt được tính vào số lượng cần bù.
         </Message>
       )}
       {entry.cancellationPending && (

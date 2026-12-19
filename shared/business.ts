@@ -147,6 +147,9 @@ export const salesItemFields = z
     productionRequirements: text(500).default(""),
     finishingRequirements: text(500).default(""),
     note: text(1000).default(""),
+    supply: z
+      .enum(["EXTERNAL", "CUSTOMER", "INTERNAL", "STOCK"])
+      .default("EXTERNAL"),
     requiresProduction: z.boolean().default(true),
     requiresFinishing: z.boolean().default(true),
     isUrgent: z.boolean().default(false),

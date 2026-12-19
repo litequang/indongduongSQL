@@ -41,6 +41,12 @@ import {
 import { listOrderProgress, orderProgress } from "../services/sales-progress";
 import { audit, changed } from "../services/audit";
 
+import {
+  workshopActions,
+  actWorkshop,
+  listReprints,
+  type WorkshopInput,
+} from "../services/workshop";
 const taskActions = [
   "receive",
   "assign",
@@ -174,7 +180,35 @@ export function registerFulfillmentRoutes(
     }),
   );
 
+  app.get(
+    "/api/reprints",
+    wrap(async (req, res) => {
+      const { user } = await readSession(req);
+      res.json(
+        await listReprints(pool, fulfillmentQuery.parse(req.query), user),
+      );
+    }),
+  );
+  app.get(
+    "/api/free-lots/:id",
+    wrap(async (req, res) => {
+      const { user } = await readSession(req);
+      allowed(user.role === "WAREHOUSE");
+      const id = idSchema.parse(req.params.id);
+      res.json(
+        await rows(
+          pool,
+          `SELECT g.id,p.code,g.remaining_quantity AS available,i.note FROM finished_goods g
+     JOIN production_finishing_handoffs h ON h.id=g.id JOIN production_orders p ON p.id=h.order_id
+     JOIN production_items i ON i.id=h.production_item_id JOIN sales_order_items s ON s.product_name=i.product_name
+     WHERE s.id=? AND s.supply='STOCK' AND s.requires_production=0 AND g.sales_item_id IS NULL AND g.remaining_quantity>0 AND h.superseded_at IS NULL ORDER BY g.created_at,g.id LIMIT 200`,
+          [id],
+        ),
+      );
+    }),
+  );
   const groups = [
+    { path: "workshop", actions: workshopActions },
     { path: "finishing-tasks", actions: taskActions },
     { path: "fulfillment-sources", actions: ["report-issue"] },
     { path: "workflow-issues", actions: ["resolve-issue", "cancel-issue"] },
@@ -204,7 +238,7 @@ export function registerFulfillmentRoutes(
                 "cancel-issue",
               ].includes(action);
               if (task) allowed(taskRole(input as TaskInput, user));
-              else if (!issue)
+              else if (!issue && group.path !== "workshop")
                 allowed(
                   action === "dispatch" || action === "reverse-dispatch"
                     ? user.role === "WAREHOUSE"
@@ -231,11 +265,19 @@ export function registerFulfillmentRoutes(
                   version: receipt.result_version,
                 };
               }
-              const result = task
-                ? await actTask(db, id, input as TaskInput, user)
-                : issue
-                  ? await actIssue(db, id, input as IssueInput, user)
-                  : await actLogistics(db, id, input as LogisticsInput, user);
+              const result =
+                group.path === "workshop"
+                  ? await actWorkshop(db, id, input as WorkshopInput, user)
+                  : task
+                    ? await actTask(db, id, input as TaskInput, user)
+                    : issue
+                      ? await actIssue(db, id, input as IssueInput, user)
+                      : await actLogistics(
+                          db,
+                          id,
+                          input as LogisticsInput,
+                          user,
+                        );
               await audit(
                 db,
                 user.id,
@@ -243,6 +285,9 @@ export function registerFulfillmentRoutes(
                 result.id,
                 {
                   sourceId: id,
+                  ...(group.path === "workshop"
+                    ? { ...input, requestId: undefined }
+                    : {}),
                   version: result.version,
                   note: "note" in input ? input.note : "",
                 },

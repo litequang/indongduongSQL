@@ -49,6 +49,9 @@ export const LABELS: Record<string, string> = {
   RESTOCKED: "Nhập lại kho",
   SCRAPPED: "Hỏng / loại bỏ",
   CUSTOMER_HOLD: "Giữ riêng chờ xử lý",
+  QUARANTINED: "Cách ly",
+  RESERVED: "Giữ cho đơn",
+  TRANSFERRED: "Nhận từ lô tồn",
   ACCEPTED: "Nhập từ nghiệm thu",
   WAITING_DESIGN: "Chờ thiết kế",
   READY_FOR_PRODUCTION: "Chờ in",
@@ -58,6 +61,8 @@ export const LABELS: Record<string, string> = {
   NEW: "Nháp",
 };
 export const actionLabels: Record<string, string> = {
+  intake: "Tiếp nhận hàng",
+  quarantine: "Cách ly",
   receive: "Tiếp nhận bàn giao",
   assign: "Phân công",
   claim: "Nhận việc",
@@ -277,6 +282,7 @@ export function CommandForm({
       });
     },
     onSuccess: (value) => {
+      void client.invalidateQueries({ queryKey: ["production_orders"] });
       command.onSuccess?.(value);
       onSuccess();
       void client.invalidateQueries({ queryKey: ["fulfillment"] });

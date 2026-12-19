@@ -57,7 +57,9 @@ export async function resetTestData(
   try {
     await db.beginTransaction();
     await db.query("UPDATE users SET avatar_registry_id=NULL");
-    await db.query("UPDATE access_policy SET version=1,features='{}',role_overrides='{}',user_overrides='{}' WHERE id=1");
+    await db.query(
+      "UPDATE access_policy SET version=1,features='{}',role_overrides='{}',user_overrides='{}' WHERE id=1",
+    );
     // Self references are cleared only inside this guarded synthetic-test reset.
     await db.query(
       "UPDATE production_allocations SET source_allocation_id=NULL,kind='OUTPUT',quantity=GREATEST(quantity,1) WHERE source_allocation_id IS NOT NULL",
@@ -66,6 +68,7 @@ export async function resetTestData(
       "UPDATE production_orders SET source_order_id=NULL,run_kind='NORMAL' WHERE source_order_id IS NOT NULL",
     );
     for (const table of [
+      "reprint_requests",
       "notifications",
       "image_backup_items",
       "image_backup_jobs",

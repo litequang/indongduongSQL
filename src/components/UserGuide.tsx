@@ -54,9 +54,23 @@ export function UserGuide() {
             Nếu mất kết nối sau khi gửi, mở lại bản ghi để kiểm tra kết quả rồi
             thử lại cùng thao tác; tránh tạo một chứng từ mới để thay thế. Nếu
             có thông báo phiên bản đã thay đổi, tải bản mới trước khi sửa tiếp.
-            Khi chưa có quyết định cho hàng không qua in, in lại thay thế hoặc
-            hàng trả chưa phân loại, giữ trạng thái chờ và chuyển người quản lý
-            quyết định.
+            Hàng trả chưa phân loại cần chờ quản lý quyết định.
+          </p>
+        </section>
+        <section className="surface settings-section">
+          <h2>Hàng không qua in và in bù</h2>
+          <p>
+            Chọn quy trình trên từng dòng sản phẩm. Kho mở danh sách đơn, chọn
+            đơn cần tiếp nhận và ghi nguồn cùng số thực nhận. Với hàng có sẵn,
+            chọn lô tự do cùng tên và kiểm tra đúng quy cách. Hàng cần gia công
+            được chuyển vào hàng đợi.
+          </p>
+          <p>
+            Sau nghiệm thu, mở công việc gia công hoặc lô kho để yêu cầu in bù.
+            Nếu phát hiện lỗi sau nhập, kho cách ly số lỗi trước. Quản lý hoặc
+            Admin duyệt ở Lệnh sản xuất → Yêu cầu in bù. Tạo lệnh từ yêu cầu,
+            kiểm tra lại hướng dẫn và nhập số tờ kỹ thuật. Nếu phần bù vẫn lỗi,
+            yêu cầu tiếp từ chính lần nghiệm thu đó.
           </p>
         </section>
       </div>

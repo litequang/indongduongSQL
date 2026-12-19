@@ -2896,3 +2896,11 @@ kbd {
     flex-grow: 1;
   }
 }
+.reprint-board {padding:1rem 1.2rem;margin-bottom:1rem;overflow-wrap:anywhere}
+.reprint-board summary {font-weight:650;color:var(--foreground);cursor:pointer}
+.reprint-board select {margin:1rem 0;max-width:100%}
+.reprint-board article {border-top:1px solid var(--border);padding:.85rem 0}
+.reprint-board article p,.workshop-tools p {font-size:.85rem;color:var(--muted-foreground);margin:.35rem 0}
+.reprint-board button,.workshop-tools button {margin:.4rem .5rem 0 0;white-space:normal;height:auto;min-height:2.3rem}
+.workshop-tools:empty {display:none}
+.workshop-tools,.workshop-tools label,.workshop-tools select {min-width:0;max-width:100%}

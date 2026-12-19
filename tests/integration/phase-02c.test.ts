@@ -101,6 +101,7 @@ test("Phase 02C real MariaDB and authenticated HTTP", async (t) => {
     id: string;
     productName: string;
     quantity: number;
+    supply?: string;
     requiresProduction?: boolean;
     requiresFinishing?: boolean;
     finishingRequirements?: string;
@@ -573,7 +574,7 @@ test("Phase 02C real MariaDB and authenticated HTTP", async (t) => {
   );
 
   await t.test(
-    "replacement blocked and late links preserve issued provenance",
+    "approved reprints cover defects once, track costs and protect late links",
     async () => {
       const bad = item("Túi kiểm tra lỗi", 10, { requiresFinishing: false });
       const badOrder = await order(bad);
@@ -597,22 +598,105 @@ test("Phase 02C real MariaDB and authenticated HTTP", async (t) => {
         sourceOrderId: originalRun,
         runReason: "Thay hàng không đạt",
       });
+      const work = (id: string, op: string) => "/workshop/" + id + "/" + op;
+      const request = work(defective.id, "request-reprint");
+      const reason = { quantity: 4, note: "Thay hàng lỗi" };
+      assert.equal(
+        (await action(warehouse, request, 3, { ...reason, quantity: 5 }))
+          .status,
+        409,
+      );
+      const rr = await command(finisher.client, request, 3, reason);
+      assert.equal((await action(warehouse, request, 3, reason)).status, 409);
+      const review = work(rr.id, "review-reprint");
+      const decision = { approve: true, note: "Đúng số lượng" };
+      assert.equal((await action(designer, review, 1, decision)).status, 403);
+      assert.equal(
+        (await action(designer, printAction + reprintRun + "/dispatch", 1))
+          .status,
+        409,
+      );
+      await command(manager, review, 1, decision);
       const [newLot] = await print(reprintRun);
       assert(newLot.replacement);
       await command(finisher.client, task(newLot.id, "receive"));
       await command(finisher.client, task(newLot.id, "confirm-no-work"), 1);
-      const blocked = await action(
-        sale,
-        task(newLot.id, "accept"),
-        2,
-        inspect(4),
-      );
-      assert.equal(blocked.data.error.code, "REPLACEMENT_POLICY_PENDING");
-      assert.equal((await progress(badOrder)).products[0].available, 6);
       assert.equal(
         (await progress(badOrder)).products[0].replacementPending,
         4,
       );
+      await command(sale, task(newLot.id, "accept"), 2, {
+        accepted: 3,
+        rejected: 1,
+        short: 0,
+        note: "Lỗi lần hai",
+      });
+      assert.equal((await progress(badOrder)).products[0].available, 9);
+      await command(manager, work(rr.id, "cost-reprint"), 4, {
+        cost: 120000,
+        note: "Giấy và mực",
+      });
+      const results = await must(manager, "/reprints");
+      assert.equal(Number(results.items[0].cost), 120000);
+      assert.equal(results.items[0].spoilage, 3);
+      assert.equal((await must(designer, "/reprints")).items[0].cost, null);
+      const retry = await command(
+        warehouse,
+        work(newLot.id, "request-reprint"),
+        3,
+        { ...reason, quantity: 1 },
+      );
+      await command(manager, work(retry.id, "review-reprint"), 1, decision);
+      const retryRun = await production(
+        [
+          productionItem(1, [
+            allocation(bad, 1, {
+              kind: "REPRINT",
+              sourceAllocationId: original.id,
+            }),
+          ]),
+        ],
+        {
+          runKind: "REPRINT",
+          sourceOrderId: originalRun,
+          runReason: "Bù lần hai",
+        },
+      );
+      const [fixed] = await print(retryRun);
+      await noWork(fixed.id, 1);
+      const repaired = await progress(badOrder);
+      assert.equal(repaired.canDispatch, true);
+      assert.equal(repaired.products[0].ordered, 10);
+      assert.equal(repaired.products[0].available, 10);
+      assert.equal(repaired.products[0].printed, 10);
+      assert.equal(repaired.products[0].replacementPending, 0);
+      await command(warehouse, work(defective.id, "quarantine"), 3, {
+        quantity: 2,
+        note: "Phát hiện lỗi trong kho",
+      });
+      const reduced = await progress(badOrder);
+      assert.equal(reduced.products[0].accepted, 8);
+      assert.equal(reduced.canDispatch, false);
+      assert.equal(
+        (
+          await action(
+            warehouse,
+            dispatchPath(badOrder),
+            reduced.version,
+            delivery,
+          )
+        ).status,
+        409,
+      );
+      const q = await command(warehouse, request, 4, {
+        quantity: 2,
+        note: "Đã tách lô",
+      });
+      await command(manager, work(q.id, "review-reprint"), 1, {
+        approve: false,
+        note: "Kiểm tra lại",
+      });
+      assert.equal((await lot(defective.id)).remaining, 4);
 
       const directProduct = item("Liên kết sau in", 15, {
         requiresFinishing: false,
@@ -692,6 +776,94 @@ test("Phase 02C real MariaDB and authenticated HTTP", async (t) => {
   const shipmentAction = (s: Receipt, step: string, fields: object = {}) =>
     command(sale, "/shipments/" + s.id + "/" + step, s.version, fields);
 
+  await t.test(
+    "non-printing intake, mixed routes and atomic reservation from an independent lot",
+    async () => {
+      const path = (id: string) => "/workshop/" + id + "/intake";
+      const note = "Phiếu nhập số 52";
+      const before = await progress(noPrint);
+      const [process, direct] = before.products;
+      const payload = { quantity: 4, note };
+      assert.equal(
+        (await action(sale, path(direct.id), before.version, payload)).status,
+        403,
+      );
+      const key = randomUUID();
+      const a = await command(
+        warehouse,
+        path(direct.id),
+        before.version,
+        payload,
+        key,
+      );
+      assert.deepEqual(
+        a,
+        await command(warehouse, path(direct.id), before.version, payload, key),
+      );
+      const partial = await progress(noPrint);
+      assert.equal(partial.canDispatch, false);
+      assert.equal(partial.products[1].available, 4);
+      assert.equal(
+        (await action(warehouse, path(direct.id), partial.version, payload))
+          .status,
+        409,
+      );
+      const f = await command(warehouse, path(process.id), partial.version, {
+        quantity: 5,
+        note,
+      });
+      assert.equal((await progress(noPrint)).products[0].intakeRemaining, 0);
+      await command(finisher.client, task(f.id, "claim"), 1);
+      await command(finisher.client, task(f.id, "complete"), 2);
+      await command(finisher.client, task(f.id, "accept"), 3, inspect(5));
+      const ready = await progress(noPrint);
+      assert.equal(ready.canDispatch, true);
+      const deliverySlip = await command(
+        warehouse,
+        dispatchPath(noPrint),
+        ready.version,
+        delivery,
+      );
+      const details = await must(
+        warehouse,
+        "/warehouse-dispatches/" + deliverySlip.id,
+      );
+      assert.equal(details.lines.length, 2);
+      const [free] = await print(await production([productionItem(7)]));
+      await noWork(free.id, 7);
+      const fromStock = item("Lô in thử", 4, {
+        requiresProduction: false,
+        requiresFinishing: false,
+        supply: "STOCK",
+      });
+      const printed = item("Túi in", 2, { requiresFinishing: false });
+      const mixed = await order(fromStock, printed);
+      const lots = await must(warehouse, "/free-lots/" + fromStock.id);
+      assert(lots.some((l: { id: string }) => l.id === free.id));
+      const version = (await progress(mixed)).version;
+      const transfer = await command(warehouse, path(fromStock.id), version, {
+        ...payload,
+        lotId: free.id,
+      });
+      assert.equal((await lot(free.id)).remaining, 3);
+      assert.equal((await lot(transfer.id)).remaining, 4);
+      assert.equal((await progress(mixed)).canDispatch, false);
+      const [run] = await print(
+        await production([productionItem(2, [allocation(printed, 2)])]),
+      );
+      await noWork(run.id, 2);
+      const full = await progress(mixed);
+      assert.equal(full.canDispatch, true);
+      await command(
+        sale,
+        "/workshop/" + printed.id + "/increase-demand",
+        full.version,
+        { quantity: 1, note: "Khách đặt thêm" },
+      );
+      assert.equal((await progress(mixed)).canDispatch, false);
+      assert.equal((await progress(mixed)).products[1].ordered, 3);
+    },
+  );
   await t.test(
     "atomic whole order dispatch, specialist access, idempotency and confirmed delivery",
     async () => {

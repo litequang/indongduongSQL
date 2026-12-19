@@ -126,6 +126,7 @@ const itemColumns = [
   ["productionRequirements", "production_requirements"],
   ["finishingRequirements", "finishing_requirements"],
   ["note", "note"],
+  ["supply", "supply"],
   ["requiresProduction", "requires_production"],
   ["requiresFinishing", "requires_finishing"],
   ["isUrgent", "is_urgent"],
@@ -229,6 +230,12 @@ async function saveItems(
         "DESIGN_VERSION_MISSING",
         "Không tìm thấy phiên bản mẫu đã chọn.",
       );
+    if (
+      !item.requiresProduction &&
+      item.requiresFinishing &&
+      item.supply === "STOCK"
+    )
+      throw conflict("INVALID_SUPPLY", "Hàng có sẵn phải là thành phẩm.");
     const values = itemColumns.map(([key]) => item[key]);
     if (existing.delete(item.id)) {
       await db.execute(
@@ -377,7 +384,12 @@ export async function transitionSales(
       `SELECT COUNT(*) n FROM production_allocations a JOIN sales_order_items i ON i.id=a.sales_item_id WHERE i.order_id=? AND a.state='ACTIVE'`,
       [id],
     );
-    if (Number(production.n) > 0)
+    const [direct] = await rows(
+      db,
+      "SELECT 1 FROM production_finishing_handoffs h JOIN sales_order_items i ON i.id=h.direct_item_id WHERE i.order_id=? LIMIT 1",
+      [id],
+    );
+    if (direct || Number(production.n) > 0)
       throw conflict(
         "ACTIVE_PRODUCTION",
         "Cần xử lý các lệnh sản xuất trước khi hủy đơn bán hàng.",

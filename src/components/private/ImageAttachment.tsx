@@ -56,7 +56,7 @@ export function ImageAttachment({
   value,
   onChange,
 }: {
-  targetType: "DESIGN" | "PRODUCTION" | "AVATAR";
+  targetType: "DESIGN" | "PRODUCTION" | "AVATAR" | "REPRINT";
   targetId: string;
   slot: string;
   value?: string | null;

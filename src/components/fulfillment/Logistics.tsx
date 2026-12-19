@@ -1,3 +1,4 @@
+import { Defects } from "./Workshop";
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -360,8 +361,10 @@ function StockPane({ id }: { id: string }) {
               { label: "Khách hàng", value: entry.customerName },
               { label: "Đơn bán", value: entry.salesCode },
               {
-                label: "Lệnh nguồn",
-                value: (
+                label: "Nguồn",
+                value: !entry.productionId ? (
+                  entry.productionCode + " · " + entry.productionNote
+                ) : (
                   <a
                     className="fulfillment-link"
                     href={"#production/" + entry.productionId}
@@ -395,6 +398,7 @@ function StockPane({ id }: { id: string }) {
               },
             ]}
           />
+          <Defects entry={entry} remaining={entry.remaining} />{" "}
           {command ? (
             <CommandForm
               key={command.action}

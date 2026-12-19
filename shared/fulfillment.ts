@@ -76,6 +76,26 @@ export type ReturnDisposition = (typeof DISPOSITIONS)[number];
 export const DISPOSITIONS = ["RESTOCKED", "SCRAPPED", "CUSTOMER_HOLD"] as const;
 
 export const FULFILLMENT_ACTIONS = {
+  intake: actionBase.extend({
+    quantity: quantity.min(1),
+    lotId: idSchema.nullable().default(null),
+    note: reason,
+  }),
+  "increase-demand": actionBase.extend({
+    quantity: quantity.min(1),
+    note: reason,
+  }),
+  quarantine: actionBase.extend({ quantity: quantity.min(1), note: reason }),
+  "request-reprint": actionBase.extend({
+    quantity: quantity.min(1),
+    note: reason,
+    imageId: idSchema.nullable().default(null),
+  }),
+  "review-reprint": actionBase.extend({ approve: z.boolean(), note: reason }),
+  "cost-reprint": actionBase.extend({
+    cost: z.number().int().min(0).max(1e12),
+    note: text(500).min(1),
+  }),
   receive: actionBase.omit({ version: true }),
   assign: actionBase.extend({ finisherId: idSchema.nullable() }),
   claim: actionBase,
@@ -176,7 +196,9 @@ export interface FinishingEntry {
   customerName: string;
   salesCode: string | null;
   productionCode: string;
-  productionId: string;
+  productionId: string | null;
+  quarantined: number;
+  requestable: number;
   quantity: number;
   requiresFinishing: boolean;
   instructions: string;
@@ -237,6 +259,8 @@ export interface ProductProgress {
   requiresProduction: boolean;
   requiresFinishing: boolean;
   replacementPending: number;
+  supply: string;
+  intakeRemaining: number;
   designReady: boolean;
   reason: string | null;
 }

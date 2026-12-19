@@ -803,6 +803,43 @@ test("Phase 02B production via real MariaDB and authenticated HTTP", async (t) =
           ],
         }),
       );
+      assert.equal(
+        (await action(reprint.id, "dispatch")).data.error.code,
+        "REPRINT_APPROVAL_REQUIRED",
+      );
+      const manager = await staff("MANAGER");
+      const ref = printed.data.handoffs[0].id;
+      const act = async (client: Client, path: string, fields: object) => {
+        const result = await client.request(path, "POST", {
+          requestId: randomUUID(),
+          ...fields,
+        });
+        assert.equal(result.status, 200, JSON.stringify(result.data));
+        return result.data;
+      };
+      await act(finisher.client, "/finishing-tasks/" + ref + "/receive", {});
+      await act(
+        finisher.client,
+        "/finishing-tasks/" + ref + "/confirm-no-work",
+        { version: 1 },
+      );
+      await act(finisher.client, "/finishing-tasks/" + ref + "/accept", {
+        version: 2,
+        accepted: 380,
+        rejected: 20,
+        short: 0,
+        note: "Lỗi",
+      });
+      const ticket = await act(
+        finisher.client,
+        "/workshop/" + ref + "/request-reprint",
+        { version: 3, quantity: 20, note: "Bù lỗi" },
+      );
+      await act(manager.client, "/workshop/" + ticket.id + "/review-reprint", {
+        version: 1,
+        approve: true,
+        note: "Đã kiểm tra",
+      });
       await send(reprint.id);
       await action(reprint.id, "accept", {}, printer.client);
       await action(reprint.id, "acknowledge", { revision: 1 }, printer.client);
@@ -860,8 +897,12 @@ test("Phase 02B production via real MariaDB and authenticated HTTP", async (t) =
             e.entity === "production_orders" && e.entityId === linked.id,
         ),
       );
-      const [stock] = await rows(pool, "SELECT COUNT(*) n FROM finished_goods");
-      assert.equal(Number(stock.n), 0);
+      const [stock] = await rows(
+        pool,
+        "SELECT COUNT(*) n, SUM(remaining_quantity) qty FROM finished_goods",
+      );
+      assert.equal(Number(stock.n), 1);
+      assert.equal(Number(stock.qty), 380); // Only the inspected original. The replacement awaits acceptance.
     },
   );
   await t.test(

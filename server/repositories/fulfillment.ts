@@ -40,28 +40,31 @@ export const fulfillmentQuery = z
 type Query = z.output<typeof fulfillmentQuery>;
 
 const sourceFrom = `FROM production_finishing_handoffs h
-  JOIN production_items pi ON pi.id=h.production_item_id
-  JOIN production_orders p ON p.id=h.order_id
+  LEFT JOIN production_items pi ON pi.id=h.production_item_id
+  LEFT JOIN production_orders p ON p.id=h.order_id
   LEFT JOIN finishing_tasks t ON t.id=h.id
   LEFT JOIN production_allocations a ON a.id=h.allocation_id
   LEFT JOIN production_allocations original ON original.id=a.source_allocation_id
   LEFT JOIN production_items original_item ON original_item.id=original.production_item_id
   LEFT JOIN production_orders original_run ON original_run.id=original_item.order_id
-  LEFT JOIN sales_order_items si ON si.id=a.sales_item_id
+  LEFT JOIN sales_order_items si ON si.id=COALESCE(a.sales_item_id,h.direct_item_id)
   LEFT JOIN sales_orders so ON so.id=si.order_id
   LEFT JOIN finished_goods_acceptances fga ON fga.id=h.id
   LEFT JOIN users finisher ON finisher.id=COALESCE(t.claimed_by,t.assigned_to)`;
 const sourceSelect = `SELECT h.*,h.id AS handoff_id,a.kind AS allocation_kind,a.state AS allocation_state,
-  a.quantity AS allocation_quantity,a.sales_item_id,a.source_allocation_id,si.status AS item_status,
+  a.quantity AS allocation_quantity,COALESCE(a.sales_item_id,h.direct_item_id) AS sales_item_id,a.source_allocation_id,si.status AS item_status,
   si.deleted_at AS item_deleted,si.quantity AS ordered,so.id AS sales_id,so.status AS sales_status,
   so.code AS sales_code,so.customer_name,COALESCE(si.product_name,pi.product_name) AS product_name,
-  p.code AS production_code,p.status AS production_status,p.finishing_note,p.is_urgent AS production_urgent,
+  COALESCE(p.code,CASE si.supply WHEN 'CUSTOMER' THEN 'Khách giao' WHEN 'STOCK' THEN 'Tồn có sẵn' WHEN 'INTERNAL' THEN 'Nội bộ' ELSE 'Nhập ngoài' END) AS production_code,
+  p.status AS production_status,COALESCE(p.finishing_note,h.source_note) AS finishing_note,
+  COALESCE((SELECT g2.quarantined FROM finished_goods g2 WHERE g2.id=h.id),0) AS quarantined,
+  COALESCE((SELECT SUM(rr.quantity) FROM reprint_requests rr WHERE rr.handoff_id=h.id AND rr.status<>'DECLINED'),0) AS requested,p.is_urgent AS production_urgent,
   original_run.code AS source_production_code,si.finishing_requirements,si.is_urgent AS item_urgent,
   COALESCE(t.status,'PENDING_RECEIPT') AS task_status,COALESCE(t.version,0) AS task_version,
   t.claimed_by,t.assigned_to,t.cancellation_pending,t.urgent,finisher.name AS finisher_name,
   fga.accepted_quantity,fga.rejected_quantity,fga.short_quantity,fga.actor_name AS acceptance_actor,
   fga.note AS acceptance_note,fga.created_at AS accepted_at`;
-const eligible = `h.superseded_at IS NULL AND h.quantity>0 AND p.status='PRINTED'
+const eligible = `h.superseded_at IS NULL AND h.quantity>0 AND (p.status='PRINTED' OR (h.direct_item_id IS NOT NULL AND si.deleted_at IS NULL AND si.status<>'CANCELLED' AND so.status NOT IN ('DRAFT','CANCELLED')))
   AND (h.allocation_id IS NULL OR (a.state='ACTIVE' AND a.kind<>'TRACE'
     AND a.quantity=h.quantity AND si.deleted_at IS NULL AND si.status<>'CANCELLED'
     AND so.status NOT IN ('DRAFT','CANCELLED')))`;
@@ -90,7 +93,11 @@ export function validHandoff(row: RowDataPacket) {
   return (
     !row.superseded_at &&
     row.quantity > 0 &&
-    row.production_status === "PRINTED" &&
+    (row.production_status === "PRINTED" ||
+      (row.direct_item_id &&
+        !row.item_deleted &&
+        row.item_status !== "CANCELLED" &&
+        !["DRAFT", "CANCELLED"].includes(row.sales_status))) &&
     (!row.allocation_id ||
       (row.allocation_state === "ACTIVE" &&
         row.allocation_kind !== "TRACE" &&
@@ -109,6 +116,17 @@ function taskDto(r: RowDataPacket): FinishingEntry {
     salesCode: r.sales_code,
     productionCode: r.production_code,
     productionId: r.order_id,
+    quarantined: Number(r.quarantined),
+    requestable:
+      r.allocation_id && r.accepted_at
+        ? Math.max(
+            0,
+            r.rejected_quantity +
+              r.short_quantity +
+              Number(r.quarantined) -
+              Number(r.requested),
+          )
+        : 0,
     quantity: r.quantity,
     requiresFinishing: !!r.requires_finishing,
     instructions: r.finishing_requirements ?? "",
@@ -459,8 +477,8 @@ export function listShipments(pool: Pool, q: Query) {
 export async function dispatchLines(db: Db, id: string) {
   return rows(
     db,
-    `SELECT l.*,p.code AS production_code FROM warehouse_dispatch_items l
-    JOIN production_finishing_handoffs h ON h.id=l.good_id JOIN production_orders p ON p.id=h.order_id
+    `SELECT l.*,COALESCE(p.code,'Không qua in') AS production_code FROM warehouse_dispatch_items l
+    JOIN production_finishing_handoffs h ON h.id=l.good_id LEFT JOIN production_orders p ON p.id=h.order_id
     WHERE l.dispatch_id=? ORDER BY l.sales_item_id,l.id`,
     [id],
   );
