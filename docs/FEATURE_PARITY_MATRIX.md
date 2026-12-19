@@ -1,3 +1,9 @@
+# Workshop update · 623a970
+
+Migration 009 supersedes historical NON_PRINTING_SOURCE_POLICY_PENDING and REPLACEMENT_ACCEPTANCE_PENDING below. Direct lots, partial intake, customer materials, standalone stock transfer, explicit demand increase, quarantine, approved reprints, repeated failure handling, cost notes and exact whole-order checks are implemented. External R2, real devices, carrier integration and damaged return settlement remain separate.
+
+---
+
 # Feature parity matrix
 
 Canonical scope inventory through Phase 04. Defined SQL workflows and source options are implemented or explicitly retired below; unresolved owner policies and external acceptance remain visible. Live R2 acceptance is LOCAL_VALIDATION_REQUIRED (owner has no dev bucket). UI visibility is never backend authorization. The retired Firebase reference is preserved at immutable history in SOURCE_PROVENANCE.md.

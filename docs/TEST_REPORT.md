@@ -1,3 +1,13 @@
+# Hawk Host build · Cloud
+
+Code `623a97039191da1f4900b669345f3b643bbdee5c` on `codex/workshop-hawkhost`. Linux, Node 22.22.2, npm 10.9.7 and MariaDB 11.4.14. Synthetic dev/test DBs only.
+
+- Local exit 0 for npm ci, typecheck, lint, build, check:runtime, npm test (7), test:regression (2), test:integration (55), test:restart and focused Chromium `npm run test:e2e -- phase-02c.spec.ts -g 'real multi-product'` (1/1). The first integrated run still expected an empty inventory after introducing a mandatory inspection. Updated the assertion to require exactly the original 380 accepted bags and no replacement before inspection. The initial draft of 009 failed in the isolated dev DB at statement six. Inspected five completed DDL statements and checksum, corrected the generated unique slot and completed the last statement on dev. The test database ran the corrected script. Rerun confirmed no pending schema changes.
+- Extracted ZIP, npm ci --omit=dev --include=optional, production mode. Short setup secret no longer blocks the migration CLI. Host check rejected that weak setting and passed with no bootstrap secret. GET /, /api/ready, /api/health returned 200. Private build file returned 404. ZIP SHA-256 `67ade4e525fa7ef040c9995f3943e6c073959e9d31882f5503e459e77b859dd8`.
+- [Full CI](https://github.com/litequang/indongduongSQL/actions/runs/50426286488) in progress at handoff. New case coverage is primarily API/DB. Browser acceptance on customer devices, live image storage, host account and reported 503 remain unverified. No deployment performed.
+
+---
+
 # Workshop UI verification · Cloud
 
 Branch `codex/modern-workshop-ui` from `35edbb2`. UI implementation `497ad19495bee054436e6532ed869f2e7d7143f4`, accessible name for the collapsed home link at `53bc682`, keyboard-scrollable report tables at `ebf53c2`, and the narrow design dialog fix at `28d3672bf92d20ae3b1f0740f92001dabb4361eb`. Linux, Node 22.22.2, npm 10.9.7, local MariaDB 11.4.14, Playwright Chromium. Only synthetic records and dedicated dev/test databases were used.

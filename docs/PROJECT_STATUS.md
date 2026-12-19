@@ -1,3 +1,9 @@
+# Cloud · Tiếp nhận, in bù và gói Hawk Host
+
+Mã nguồn `623a97039191da1f4900b669345f3b643bbdee5c` trên `codex/workshop-hawkhost` kế thừa giao diện mới. Migration 009 và quy trình thay thế đã được triển khai. Xem [bàn giao](HANDOFF.md), [gói cài](downloads/indongduongSQL-hawkhost.zip) và [hướng dẫn](CAI_HAWKHOST.md). Không có thay đổi trên main. Cần xác nhận tình trạng Passenger và lỗi 503 trên máy chủ thực.
+
+---
+
 # Cloud · Workshop interface refresh
 
 Branch `codex/modern-workshop-ui` builds on the SQL Phase 04 handoff `35edbb2`. Tested UI checkpoint `28d3672bf92d20ae3b1f0740f92001dabb4361eb` includes the shared visual system, locally packaged Vietnamese typography, print artwork, navigation, production overview, grouped composer and report UI. No SQL or backend change. See [HANDOFF](HANDOFF.md) and [test evidence](TEST_REPORT.md). Main and deployment remain unchanged.

@@ -1,3 +1,13 @@
+# Cloud · Bàn giao gói cài Hawk Host
+
+Từ `019723e` đến `623a97039191da1f4900b669345f3b643bbdee5c` trên `codex/workshop-hawkhost`. Tệp ZIP tại commit `c8cc889`. Môi trường Linux, Node 22.22.2, npm 10.9.7, MariaDB 11.4.14. Máy chủ thật chưa được truy cập. Người dùng tự tải lên theo [CAI_HAWKHOST](CAI_HAWKHOST.md).
+
+- Migration 009, server/services/workshop.ts và các dịch vụ production, fulfillment, sales-progress xử lý đầu vào trực tiếp, giữ tồn, tăng nhu cầu, cách ly, duyệt và nghiệm thu bù. Tác vụ ghi được khóa theo giao dịch và có mã yêu cầu. Chỉ quản lý và Admin duyệt. Ảnh tùy chọn dùng registry riêng. Chi phí và vật tư do quản lý nhập thủ công.
+- Sales, Workshop, Finishing, Logistics và Production cung cấp các thao tác. Kho nhận từng phần cho đơn đã xác nhận. Chỉ giữ từ lô độc lập cùng tên, kho xác minh quy cách. Mỗi phân bổ gốc có một yêu cầu mở. Nếu lần bù vẫn lỗi, lập yêu cầu tiếp từ lần nghiệm thu vừa rồi. Lệnh cũ trùng phân bổ và số lượng có thể được nối khi duyệt. Kiểm tra trước nếu có lệnh tồn cũ. Hàng đã giao trả hỏng vẫn cần quy trình riêng.
+- Dựng lại bằng `npm ci`, `npm run build`, `node scripts/package-hawkhost.mjs`. Kiểm tra `npm run check:host` trong bản giải nén. Công cụ migration không sử dụng khóa tạo Developer. Web vẫn kiểm tra khóa. Cần đối chiếu cấu hình cPanel và Terminal cùng nhật ký Passenger khi gặp 503. Nghiệm thu R2, thiết bị thật và hosting còn chờ.
+
+---
+
 # Bàn giao Cloud · Giao diện xưởng in
 
 Nhánh `codex/modern-workshop-ui` kế thừa bản SQL Phase 04 tại `35edbb2fc1f3778f561d7304399dfa872d6f265b`. Checkpoint giao diện `28d3672bf92d20ae3b1f0740f92001dabb4361eb`. Cloud làm việc riêng trên nhánh này, đã đẩy mã và bàn giao sau commit tài liệu. Chưa gộp main, chưa triển khai. Repo Firebase gốc chỉ dùng để đối chiếu.

@@ -1,3 +1,9 @@
+# Workshop approval · Cloud
+
+The owner approved the proposed reprint and non-printing flows and requested a Hawk Host build for self-upload. Every reprint is backed by a verified defect, shortfall or quarantine, then an approved quantity on an original allocation. Rejected replacement units can start a new request after inspection. Direct handoffs carry a physical source and never create print totals. Free stock transfers debit the original lot and credit the reserved lot. Customer increases use a separate commercial action. Instructions for older phases below are historical.
+
+---
+
 # Decisions
 
 ## 2026-11-27 — Phase 04 parity, permissions and reference retirement
