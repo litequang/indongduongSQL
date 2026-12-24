@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { User } from "../../shared/contracts";
 import { api, json, setCsrfToken, ApiError } from "../services/api";
 import { clearDeviceDrafts } from "../services/device-drafts";
+import { replaceSession } from "../services/session-cache";
 interface AuthState {
   user: User | null;
   loading: boolean;
@@ -40,8 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const expired = () => {
       if (client.getQueryData(["session"]) === null) return;
       setCsrfToken("");
-      client.clear();
-      client.setQueryData(["session"], null);
+      replaceSession(client, null);
     };
     window.addEventListener("idd-session-expired", expired);
     return () => window.removeEventListener("idd-session-expired", expired);
@@ -59,16 +59,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: "POST",
       body: json({ username, password }),
     });
-    client.clear();
     setCsrfToken(result.csrfToken);
-    client.setQueryData(["session"], result.user);
+    replaceSession(client, result.user);
   };
   const logout = async () => {
     await api("/auth/logout", { method: "POST", body: "{}" });
     await clearDeviceDrafts().catch(() => {});
     setCsrfToken("");
-    client.clear();
-    client.setQueryData(["session"], null);
+    replaceSession(client, null);
   };
   return (
     <Context.Provider
