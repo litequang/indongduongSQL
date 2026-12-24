@@ -1,6 +1,8 @@
-# Cloud · Tối ưu HawkHost (abbcf61)
+# Cloud · Tối ưu HawkHost (e778662)
 
-Local Node 22.22.2/npm 10.9.7: TypeScript PASS, ESLint PASS, 22/22 unit/regression PASS (node --import tsx --test), production build và check:runtime PASS. Kiểm thử query counter xác nhận 6 SELECT/trang 20 lệnh thay 82 và 1 SELECT thống kê; thumbnail có kiểm thử hash/giới hạn/kích thước/cache; sync có 3 unit test. Đã bổ sung test HTTP MariaDB và E2E browser cho các luồng thay đổi. CI 51504608627 chờ; không tuyên bố PASS DB hoặc Chromium trước khi hoàn thành. ZIP 20261224.105620 · 60e6f7; không đổi migration, không đo latency trên host thật.
+Local Node 22.22.2/npm 10.9.7: TypeScript PASS, ESLint PASS, 23/23 unit/regression PASS (node --import tsx --test), production build và check:runtime PASS. Kiểm thử query counter xác nhận 6 SELECT/trang 20 lệnh thay 82 và 1 SELECT thống kê; thumbnail có kiểm thử hash/giới hạn/kích thước/cache; sync có 3 unit test. Đã bổ sung test HTTP MariaDB và E2E browser cho các luồng thay đổi. CI 51506597276 chờ; không tuyên bố PASS DB hoặc Chromium trước khi hoàn thành. ZIP 20261224.110952 · 60f057; không đổi migration, không đo latency trên host thật.
+
+Sửa lỗi đăng nhập: giữ nguyên query phiên được UI theo dõi và xóa cache dữ liệu tài khoản cũ. CI trước dừng sau bước đăng nhập; unit test hồi quy xác nhận UI nhận phiên ngay, không phụ thuộc polling.
 
 ---
 

@@ -1,6 +1,8 @@
 # Cloud · Tối ưu hiệu năng
 
-Base 5ab5a9b, mã tối ưu 2ec5fbb, kiểm thử điều chỉnh tại abbcf61. Gói ZIP 20261224.105620 · 60e6f7 tại docs/downloads/indongduongSQL-hawkhost.zip trên nhánh codex/optimize-hawkhost. Kiểm thử local Node 22.22.2/npm 10.9.7 đạt typecheck, lint, 22 ca unit/regression, build và runtime check. CI 51504608627 chờ MariaDB và Playwright. Main chưa cập nhật, không chạm dữ liệu. Giữ cấu hình và ảnh; không cần migrate mới.
+Base 5ab5a9b, mã tối ưu 2ec5fbb, kiểm thử điều chỉnh tại e778662. Gói ZIP 20261224.110952 · 60f057 tại docs/downloads/indongduongSQL-hawkhost.zip trên nhánh codex/optimize-hawkhost. Kiểm thử local Node 22.22.2/npm 10.9.7 đạt typecheck, lint, 23 ca unit/regression, build và runtime check. CI 51506597276 chờ MariaDB và Playwright. Main chưa cập nhật, không chạm dữ liệu. Giữ cấu hình và ảnh; không cần migrate mới.
+
+Sửa lỗi đăng nhập: giữ nguyên query phiên được UI theo dõi và xóa cache dữ liệu tài khoản cũ. CI trước dừng sau bước đăng nhập; unit test hồi quy xác nhận UI nhận phiên ngay, không phụ thuộc polling.
 
 ---
 

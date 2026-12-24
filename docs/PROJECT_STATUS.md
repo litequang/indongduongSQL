@@ -1,6 +1,8 @@
 # Cloud · Tối ưu hiệu năng trên HawkHost
 
-Nhánh codex/optimize-hawkhost, mã abbcf61. Tối ưu danh sách lệnh in từ 82 xuống 6 SELECT cho 20 dòng (kiểm thử đếm truy vấn); dashboard gom thống kê vào một API. Đồng bộ dữ liệu dùng change feed và cursor mới nhất, giữ cập nhật mặc định 4 giây khi hoạt động/8 giây khi rảnh; poll phụ 60 giây. Thư viện mẫu dùng WebP tối đa 512px/100 KiB, cache RAM hữu hạn, tải theo viewport và không sửa ảnh gốc. Sửa tương phản Dark Mode. Không đổi migration 001–009 hoặc phụ thuộc. Build 20261224.105620 · 60e6f7, kiểm thử MariaDB và Playwright CI đang chờ; chưa triển khai hosting.
+Nhánh codex/optimize-hawkhost, mã e778662. Tối ưu danh sách lệnh in từ 82 xuống 6 SELECT cho 20 dòng (kiểm thử đếm truy vấn); dashboard gom thống kê vào một API. Đồng bộ dữ liệu dùng change feed và cursor mới nhất, giữ cập nhật mặc định 4 giây khi hoạt động/8 giây khi rảnh; poll phụ 60 giây. Thư viện mẫu dùng WebP tối đa 512px/100 KiB, cache RAM hữu hạn, tải theo viewport và không sửa ảnh gốc. Sửa tương phản Dark Mode. Không đổi migration 001–009 hoặc phụ thuộc. Build 20261224.110952 · 60f057, kiểm thử MariaDB và Playwright CI đang chờ; chưa triển khai hosting.
+
+Sửa lỗi đăng nhập: giữ nguyên query phiên được UI theo dõi và xóa cache dữ liệu tài khoản cũ. CI trước dừng sau bước đăng nhập; unit test hồi quy xác nhận UI nhận phiên ngay, không phụ thuộc polling.
 
 ---
 
