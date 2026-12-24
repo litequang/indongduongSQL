@@ -8,13 +8,11 @@ import {
 } from "lucide-react";
 import {
   PRODUCTION_LABELS,
-  type ProductionOrder,
   type ProductionStatus,
 } from "../../../shared/production";
-import type { Page } from "../../../shared/contracts";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
-import { endpoint, localNumber } from "../business/common";
+import { localNumber } from "../business/common";
 import { ErrorState } from "../common";
 
 const stages = [
@@ -44,13 +42,8 @@ export function ProductionOverview({
   const counts = useQuery({
     queryKey: ["production_orders", "dashboard", user!.id],
     queryFn: () =>
-      Promise.all(
-        stages.map(async ({ status }) => {
-          const result = await api<Page<ProductionOrder>>(
-            endpoint("production-orders", { status, pageSize: 1 }),
-          );
-          return result.total;
-        }),
+      api<{ counts: Record<ProductionStatus, number> }>(
+        "/production-orders/summary",
       ),
   });
   if (counts.error)
@@ -63,7 +56,7 @@ export function ProductionOverview({
       role="group"
       aria-label="Lọc theo trạng thái lệnh in"
     >
-      {stages.map(({ status, Icon, tone }, index) => (
+      {stages.map(({ status, Icon, tone }) => (
         <button
           key={status}
           type="button"
@@ -75,7 +68,9 @@ export function ProductionOverview({
             <Icon size={21} />
           </span>
           <span className="stat-label">{PRODUCTION_LABELS[status]}</span>
-          <strong>{counts.data ? localNumber(counts.data[index]) : "…"}</strong>
+          <strong>
+            {counts.data ? localNumber(counts.data.counts[status]) : "…"}
+          </strong>
           <ArrowUpRight size={16} />
         </button>
       ))}

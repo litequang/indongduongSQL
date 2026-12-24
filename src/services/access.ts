@@ -14,6 +14,8 @@ export function useAccess() {
     queryKey: ["access", user?.id],
     queryFn: () => api<AccessView>("/access"),
     enabled: !!user,
-    refetchInterval: 4000,
+    // Settings/access changes invalidate this query via the change feed.
+    refetchInterval: 60000,
+    refetchIntervalInBackground: false,
   });
 }

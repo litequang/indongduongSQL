@@ -189,6 +189,7 @@ export function Designs() {
                     {design.current.image ? (
                       <PrivateImage
                         id={design.current.image.registryId}
+                        thumbnail
                         alt={design.current.productName}
                       />
                     ) : (
@@ -302,7 +303,7 @@ function DesignDetails({
                     <strong>Phiên bản {version.version}</strong>
                     <time>{dateTime(version.createdAt)}</time>
                   </summary>
-                  <VersionFields version={version} />
+                  <VersionFields version={version} lazy />
                 </details>
               ))}
               {versions.data.total > 10 && (
@@ -329,10 +330,20 @@ function DesignDetails({
     </div>
   );
 }
-function VersionFields({ version }: { version: DesignVersion }) {
+function VersionFields({
+  version,
+  lazy = false,
+}: {
+  version: DesignVersion;
+  lazy?: boolean;
+}) {
   return (
     <>
-      <PrivateImage id={version.image?.registryId} alt={version.productName} />
+      <PrivateImage
+        id={version.image?.registryId}
+        alt={version.productName}
+        lazy={lazy}
+      />
       <BusinessFields
         items={[
           { label: "Sản phẩm", value: version.productName },

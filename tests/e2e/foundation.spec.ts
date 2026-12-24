@@ -372,6 +372,32 @@ test.describe.serial("real SQL UI and responsive acceptance", () => {
       for (const route of ["home", "users", "profile", "settings"]) {
         await page.goto(`/#${route}`);
         await expect(page.locator(".page-content h1")).toBeVisible();
+        // Ensure the intended palette has committed and the real font has
+        // loaded before sampling contrast; do not ignore any axe violations.
+        await expect(page.locator("html")).toHaveClass(
+          theme === "dark" ? /(?:^|\s)dark(?:\s|$)/ : /^$/,
+        );
+        const foreground =
+          theme === "dark" ? "rgb(229, 233, 240)" : "rgb(20, 33, 61)";
+        for (const selector of [
+          ".sidebar-brand .brand strong",
+          ".breadcrumb strong",
+          ".account-link strong",
+        ]) {
+          await expect(page.locator(selector)).toHaveCSS("color", foreground);
+        }
+        if (theme === "dark") {
+          await expect(page.locator(".app-header")).toHaveCSS(
+            "background-color",
+            "rgb(17, 27, 46)",
+          );
+        }
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          });
+        });
         const result = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
           .analyze();

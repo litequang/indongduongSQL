@@ -47,20 +47,38 @@ export function registerSettingsRoutes(
         .object({
           cursor: z
             .string()
-            .regex(/^\d{1,20}$/)
+            .regex(/^(?:\d{1,20}|latest)$/)
             .default("0"),
         })
         .strict()
         .parse(req.query);
+      // A fresh browser reads snapshots after this committed sequence; it need
+      // not replay history. Numeric cursors retain the original pagination API.
+      if (q.cursor === "latest") {
+        const [state] = await rows(
+          pool,
+          "SELECT change_sequence FROM system_state WHERE id=1",
+        );
+        res.json({
+          changes: [],
+          cursor: String(state.change_sequence),
+          hasMore: false,
+        });
+        return;
+      }
       const data = await rows(
         pool,
         "SELECT sequence,entity,entity_id,record_version,deleted FROM change_events WHERE sequence>? ORDER BY sequence LIMIT 101",
         [q.cursor],
       );
       const page = data.slice(0, 100);
-      const productionIds = page
-        .filter((r) => r.entity === "production_orders")
-        .map((r) => r.entity_id);
+      const productionIds = [
+        ...new Set(
+          page
+            .filter((r) => r.entity === "production_orders")
+            .map((r) => r.entity_id),
+        ),
+      ];
       const visibleIds = new Set<string>();
       const removedIds = new Set<string>();
       if (productionIds.length) {

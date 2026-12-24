@@ -1,5 +1,5 @@
 import { Avatar } from "./private/Avatar";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import {
   ChevronRight,
   PanelLeftClose,
@@ -76,7 +76,9 @@ export function AppShell({
     "profile",
     ...(privileged ? ["audit"] : []),
   ];
-  useEffect(() => {
+  // Apply the theme before paint so the shell cannot briefly use
+  // the previous palette while the new navigation is already visible.
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
     document.documentElement.dataset.density = density;
     savePreference("idd.ui.theme", theme);

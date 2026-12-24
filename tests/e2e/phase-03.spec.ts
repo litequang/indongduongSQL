@@ -327,6 +327,30 @@ test.describe
     await expect(
       page.locator('[role="dialog"] img.private-image').first(),
     ).toBeVisible();
+    // The library should request a WebP preview, rather than the original.
+    await page.keyboard.press("Escape");
+    const loaded = page.waitForResponse(
+      (response) =>
+        /\/api\/images\/[^/]+\/thumbnail$/.test(response.url()) &&
+        response.ok(),
+    );
+    await page.reload();
+    const response = await loaded;
+    expect(response.headers()["content-type"]).toBe("image/webp");
+    expect((await response.body()).length).toBeLessThanOrEqual(100 * 1024);
+    const tile = page
+      .locator(".business-design-tile")
+      .filter({ hasText: "Mẫu ảnh riêng" });
+    await expect(tile.locator("img")).toBeVisible();
+    const original = page.waitForResponse(
+      (response) =>
+        /\/api\/images\/[^/]+\/content$/.test(response.url()) && response.ok(),
+    );
+    await tile.click();
+    expect((await original).headers()["content-type"]).toBe("image/png");
+    await expect(
+      page.locator('[role="dialog"] img.private-image').first(),
+    ).toBeVisible();
   });
   test("production saves selected image directly", async ({ page }) => {
     await login(page, "production/" + production);

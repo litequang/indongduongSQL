@@ -13,24 +13,82 @@ import { deviceDraft } from "../../services/device-drafts";
 import { Button } from "../ui/button";
 import { Message } from "../common";
 
-export function PrivateImage({ id, alt }: { id?: string | null; alt: string }) {
+export function PrivateImage({
+  id,
+  alt,
+  thumbnail = false,
+  lazy = thumbnail,
+}: {
+  id?: string | null;
+  alt: string;
+  thumbnail?: boolean;
+  lazy?: boolean;
+}) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const { user } = useAuth();
+  const placeholder = useRef<HTMLParagraphElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
   useEffect(() => {
-    if (!id) return;
+    if (!lazy || nearViewport || !id) return;
+    if (!placeholder.current || typeof IntersectionObserver === "undefined") {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" },
+    );
+    observer.observe(placeholder.current);
+    return () => observer.disconnect();
+  }, [id, lazy, nearViewport]);
+  useEffect(() => {
+    if (!id || (lazy && !nearViewport)) return;
     let alive = true;
     let objectUrl = "";
     const controller = new AbortController();
-    void fetch("/api/images/" + id + "/content", {
-      cache: "no-store",
-      credentials: "same-origin",
-      signal: controller.signal,
-    })
-      .then(async (r) => {
-        if (!r.ok) throw new Error("Không đọc được ảnh riêng tư.");
-        return r.blob();
-      })
+    const waitForPreview = () =>
+      new Promise<void>((resolve, reject) => {
+        const cancel = () => {
+          window.clearTimeout(timer);
+          reject(controller.signal.reason);
+        };
+        const timer = window.setTimeout(() => {
+          controller.signal.removeEventListener("abort", cancel);
+          resolve();
+        }, 3000);
+        controller.signal.addEventListener("abort", cancel, { once: true });
+        if (controller.signal.aborted) cancel();
+      });
+    async function readImage() {
+      for (let attempt = 0; ; attempt++) {
+        const response = await fetch(
+          "/api/images/" + id + (thumbnail ? "/thumbnail" : "/content"),
+          {
+            cache: "no-store",
+            credentials: "same-origin",
+            signal: controller.signal,
+          },
+        );
+        if (response.ok) return response.blob();
+        // Busy preview workers are temporary. Never silently load the full
+        // original on the list or retry an authorization/integrity failure.
+        if (thumbnail && response.status === 503 && attempt < 2) {
+          const body = await response.json().catch(() => null);
+          if (body?.error?.code === "THUMBNAIL_BUSY") {
+            await waitForPreview();
+            continue;
+          }
+        }
+        throw new Error("Không đọc được ảnh riêng tư.");
+      }
+    }
+    void readImage()
       .then((blob) => {
         if (alive) {
           objectUrl = URL.createObjectURL(blob);
@@ -39,7 +97,11 @@ export function PrivateImage({ id, alt }: { id?: string | null; alt: string }) {
       })
       .catch(() => {
         if (alive)
-          setError("Ảnh chưa sẵn sàng hoặc quyền truy cập đã thay đổi.");
+          setError(
+            thumbnail
+              ? "Chưa tải được ảnh xem trước. Mở mẫu để xem ảnh."
+              : "Ảnh chưa sẵn sàng hoặc quyền truy cập đã thay đổi.",
+          );
       });
     return () => {
       alive = false;
@@ -48,12 +110,14 @@ export function PrivateImage({ id, alt }: { id?: string | null; alt: string }) {
       setUrl("");
       setError("");
     };
-  }, [id, user?.id]);
+  }, [id, user?.id, thumbnail, lazy, nearViewport]);
   if (!id) return null;
   return url ? (
     <img className="private-image" src={url} alt={alt} />
   ) : (
-    <p role="status">{error || "Đang tải ảnh…"}</p>
+    <p ref={placeholder} role="status">
+      {error || "Đang tải ảnh…"}
+    </p>
   );
 }
 export type ImageHandle = { resolve: () => Promise<string | null> };

@@ -5,6 +5,7 @@ import { api } from "../../services/api";
 import { useAccess } from "../../services/access";
 import { Button } from "../ui/button";
 import { ErrorState, LoadingSkeleton, ResponsiveDialog } from "../common";
+type NotificationPage = { items: Notification[]; hasMore: boolean };
 type Notification = {
   id: string;
   entity: string;
@@ -44,14 +45,19 @@ export function NotificationCenter({
   });
   const audio = useRef<AudioContext | null>(null);
   const latest = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    latest.current = undefined;
+  }, [user?.id]);
   const recent = useQuery({
     queryKey: ["notifications", "latest", user?.id],
-    queryFn: () => api<{ items: Notification[] }>("/notifications"),
-    refetchInterval: 4000,
+    queryFn: () => api<NotificationPage>("/notifications"),
+    // Business/notification changes trigger refresh via the authenticated feed.
+    refetchInterval: 60000,
     refetchIntervalInBackground: false,
   });
   useEffect(() => {
-    const id = recent.data?.items[0]?.sequence;
+    if (!recent.data) return;
+    const id = recent.data.items[0]?.sequence ?? "0";
     if (
       id &&
       latest.current &&
@@ -76,11 +82,15 @@ export function NotificationCenter({
         window.speechSynthesis.speak(utterance);
       }
     }
-    if (id) latest.current = id;
+    if (!latest.current || BigInt(id) > BigInt(latest.current))
+      latest.current = id;
   }, [recent.data, sound, voice, soundEnabled]);
   useEffect(
     () => () => {
-      void audio.current?.close();
+      const current = audio.current;
+      audio.current = null;
+      if (current && current.state !== "closed")
+        void current.close().catch(() => {});
       window.speechSynthesis?.cancel();
     },
     [],
@@ -106,16 +116,14 @@ export function NotificationCenter({
       setError("Trình duyệt chưa hỗ trợ âm báo.");
     }
   }, [sound]);
-  const list = useQuery({
-    queryKey: ["notifications", before],
-    queryFn: () =>
-      api<{ items: Notification[]; hasMore: boolean }>(
-        "/notifications" + (before ? "?before=" + before : ""),
-      ),
-    enabled: open,
-    refetchInterval: open ? 4000 : false,
+  const older = useQuery({
+    queryKey: ["notifications", "older", user?.id, before],
+    queryFn: () => api<NotificationPage>("/notifications?before=" + before),
+    enabled: open && !!before,
     refetchIntervalInBackground: false,
   });
+  // Latest list and the sound/voice observer share exactly one request.
+  const list = before ? older : recent;
   return (
     <ResponsiveDialog
       open={open}

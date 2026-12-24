@@ -233,6 +233,25 @@ test("Phase 03 real MariaDB/HTTP with isolated filesystem object transport (not 
         { id: randomUUID(), productName: "Sai đích", imageRegistryId: image },
         409,
       );
+      const thumbnailUrl = dev.base + "/api/images/" + image + "/thumbnail";
+      const privatePreview = await fetch(thumbnailUrl, {
+        headers: { Cookie: designer.client.cookie },
+      });
+      assert.equal(privatePreview.status, 200);
+      assert.equal(privatePreview.headers.get("content-type"), "image/webp");
+      assert.match(privatePreview.headers.get("cache-control")!, /no-store/);
+      const previewBytes = Buffer.from(await privatePreview.arrayBuffer());
+      assert.equal((await sharp(previewBytes).metadata()).format, "webp");
+      assert.ok(previewBytes.length <= 100 * 1024);
+      // A warm preview cache must still honor the same per-request authorization.
+      assert.equal(
+        (
+          await fetch(thumbnailUrl, {
+            headers: { Cookie: other.client.cookie },
+          })
+        ).status,
+        404,
+      );
       const d = await must(
         designer.client,
         "/saved-designs",
@@ -248,6 +267,23 @@ test("Phase 03 real MariaDB/HTTP with isolated filesystem object transport (not 
       assert.equal(response.status, 200);
       assert.match(response.headers.get("cache-control")!, /no-store/);
       assert.equal(response.headers.get("content-type"), "image/png");
+      const [record] = await rows(
+        pool,
+        "SELECT sha256 FROM image_registry WHERE id=?",
+        [image],
+      );
+      assert.equal(
+        digest(Buffer.from(await response.arrayBuffer())),
+        record.sha256,
+      );
+      const linkedPreview = await fetch(thumbnailUrl, {
+        headers: { Cookie: printer.client.cookie },
+      });
+      assert.equal(linkedPreview.status, 200);
+      assert.deepEqual(
+        Buffer.from(await linkedPreview.arrayBuffer()),
+        previewBytes,
+      );
       await must(designer.client, "/images/" + image, "DELETE", {}, 409);
       await must(designer.client, "/saved-designs/" + target, "PATCH", {
         version: 1,

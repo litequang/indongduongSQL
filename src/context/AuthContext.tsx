@@ -16,20 +16,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const session = useQuery({
     queryKey: ["session"],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
-        const data = await api<{ user: User; csrfToken: string }>("/auth/me");
-        setCsrfToken(data.csrfToken);
+        const data = await api<{ user: User; csrfToken: string }>("/auth/me", {
+          signal,
+        });
+        if (!signal.aborted) setCsrfToken(data.csrfToken);
         return data.user;
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
-          setCsrfToken("");
+          if (!signal.aborted) setCsrfToken("");
           return null;
         }
         throw e;
       }
     },
-    refetchInterval: 4000,
+    // The authenticated change feed checks session validity every poll.
+    refetchInterval: 60000,
     refetchIntervalInBackground: false,
     retry: 1,
   });

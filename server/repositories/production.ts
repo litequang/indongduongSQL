@@ -9,6 +9,7 @@ import {
   technicalFields,
   type ProductionInput,
   type ProductionOrder,
+  type ProductionStatus,
   type ProductionDetail,
   type DesignerItem,
 } from "../../shared/production";
@@ -50,27 +51,76 @@ export async function productionRow(db: Db, id: string, actor: User) {
   visibleProduction(r, actor);
   return r;
 }
-async function dto(db: Db, r: RowDataPacket): Promise<ProductionOrder> {
-  const items = await rows(
-    db,
-    "SELECT * FROM production_items WHERE order_id=? ORDER BY position,id",
-    [r.id],
+// Keep the detail and paginated list on the same DTO path. Only select
+// child rows for the visible page of parent orders, never for other orders.
+function groupBy(rows: RowDataPacket[], key: string) {
+  const groups = new Map<string, RowDataPacket[]>();
+  for (const row of rows) {
+    const id = row[key] as string;
+    const group = groups.get(id);
+    if (group) group.push(row);
+    else groups.set(id, [row]);
+  }
+  return groups;
+}
+async function productionDtos(
+  db: Db,
+  list: RowDataPacket[],
+): Promise<ProductionOrder[]> {
+  if (!list.length) return [];
+  const ids = list.map((r) => r.id);
+  const placeholders = ids.map(() => "?").join(",");
+  // Serialize statements on the existing transaction connection. Avoid
+  // parallel connections so the entire response shares one read snapshot.
+  const items = groupBy(
+    await rows(
+      db,
+      `SELECT * FROM production_items WHERE order_id IN (${placeholders}) ORDER BY order_id,position,id`,
+      ids,
+    ),
+    "order_id",
   );
-  const allocations = await rows(
-    db,
-    "SELECT a.* FROM production_allocations a JOIN production_items i ON i.id=a.production_item_id WHERE i.order_id=? ORDER BY a.id",
-    [r.id],
+  const allocations = groupBy(
+    await rows(
+      db,
+      `SELECT a.* FROM production_allocations a JOIN production_items i ON i.id=a.production_item_id WHERE i.order_id IN (${placeholders}) ORDER BY a.id`,
+      ids,
+    ),
+    "production_item_id",
   );
-  const images = await rows(
-    db,
-    "SELECT * FROM production_print_images WHERE order_id=? ORDER BY position,id",
-    [r.id],
+  const images = groupBy(
+    await rows(
+      db,
+      `SELECT * FROM production_print_images WHERE order_id IN (${placeholders}) ORDER BY order_id,position,id`,
+      ids,
+    ),
+    "order_id",
   );
-  const tags = await rows(
-    db,
-    "SELECT tag FROM production_tags WHERE order_id=? ORDER BY tag",
-    [r.id],
+  const tags = groupBy(
+    await rows(
+      db,
+      `SELECT order_id,tag FROM production_tags WHERE order_id IN (${placeholders}) ORDER BY order_id,tag`,
+      ids,
+    ),
+    "order_id",
   );
+  return list.map((r) =>
+    toDto(
+      r,
+      items.get(r.id) ?? [],
+      allocations,
+      images.get(r.id) ?? [],
+      tags.get(r.id) ?? [],
+    ),
+  );
+}
+function toDto(
+  r: RowDataPacket,
+  items: RowDataPacket[],
+  allocations: Map<string, RowDataPacket[]>,
+  images: RowDataPacket[],
+  tags: RowDataPacket[],
+): ProductionOrder {
   return {
     id: r.id,
     code: r.code,
@@ -119,15 +169,13 @@ async function dto(db: Db, r: RowDataPacket): Promise<ProductionOrder> {
       requiresFinishing: !!i.requires_finishing,
       note: i.note,
       designVersionId: i.design_version_id,
-      allocations: allocations
-        .filter((a) => a.production_item_id === i.id)
-        .map((a) => ({
-          id: a.id,
-          salesItemId: a.sales_item_id,
-          quantity: a.quantity,
-          kind: a.kind,
-          sourceAllocationId: a.source_allocation_id,
-        })),
+      allocations: (allocations.get(i.id) ?? []).map((a) => ({
+        id: a.id,
+        salesItemId: a.sales_item_id,
+        quantity: a.quantity,
+        kind: a.kind,
+        sourceAllocationId: a.source_allocation_id,
+      })),
     })),
     printImages: images.map((i) => ({
       id: i.id,
@@ -138,17 +186,37 @@ async function dto(db: Db, r: RowDataPacket): Promise<ProductionOrder> {
     })),
   };
 }
-export function listProduction(
-  pool: Pool,
-  q: z.output<typeof productionQuery>,
-  actor: User,
-) {
+function productionVisibility(actor: User) {
   const where = ["(o.status<>'DRAFT' OR o.created_by=?)"];
   const args: (string | number)[] = [actor.id];
   if (actor.role === "PRINTER") {
     where.push("o.status<>'DRAFT' AND o.printer_id=?");
     args.push(actor.id);
   }
+  return { where, args };
+}
+export async function productionCounts(pool: Pool, actor: User) {
+  // Same visibility predicate as listProduction. Do not hydrate even one
+  // order per status: these four dashboard cards only need scalar counts.
+  const { where, args } = productionVisibility(actor);
+  const data = await rows(
+    pool,
+    `SELECT o.status,COUNT(*) AS n FROM production_orders o JOIN users u ON u.id=o.created_by LEFT JOIN users p ON p.id=o.printer_id WHERE ${where.join(" AND ")} GROUP BY o.status`,
+    args,
+  );
+  const counts = Object.fromEntries(
+    PRODUCTION_STATUSES.map((status) => [status, 0]),
+  ) as Record<ProductionStatus, number>;
+  for (const row of data)
+    counts[row.status as ProductionStatus] = Number(row.n);
+  return { counts };
+}
+export function listProduction(
+  pool: Pool,
+  q: z.output<typeof productionQuery>,
+  actor: User,
+) {
+  const { where, args } = productionVisibility(actor);
   for (const [column, value] of [
     ["status", q.status],
     ["plate_status", q.plateStatus],
@@ -180,11 +248,7 @@ export function listProduction(
           code: "o.code",
         }[q.sort] + ` ${q.direction},o.id ${q.direction}`,
     },
-    async (db, list) => {
-      const output: ProductionOrder[] = [];
-      for (const r of list) output.push(await dto(db, r));
-      return output;
-    },
+    productionDtos,
   );
 }
 export async function productionDetail(
@@ -192,7 +256,9 @@ export async function productionDetail(
   id: string,
   actor: User,
 ): Promise<ProductionDetail> {
-  const order = await dto(db, await productionRow(db, id, actor));
+  const [order] = await productionDtos(db, [
+    await productionRow(db, id, actor),
+  ]);
   const allocations = await rows(
     db,
     `SELECT a.*,s.order_id,s.product_name,o.code,o.customer_name FROM production_allocations a JOIN production_items i ON i.id=a.production_item_id JOIN sales_order_items s ON s.id=a.sales_item_id JOIN sales_orders o ON o.id=s.order_id WHERE i.order_id=? ORDER BY a.id`,

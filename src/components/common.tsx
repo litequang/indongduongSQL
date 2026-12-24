@@ -1,3 +1,4 @@
+import { useConfig } from "../context/ConfigContext";
 import {
   useEffect,
   useState,
@@ -253,6 +254,7 @@ export function DetailPanel({
   );
 }
 export function ConnectionStatus() {
+  const { syncConnected } = useConfig();
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -266,10 +268,10 @@ export function ConnectionStatus() {
   const health = useQuery({
     queryKey: ["connection"],
     queryFn: () => api("/ready"),
-    refetchInterval: 15000,
+    refetchInterval: 60000,
     retry: false,
   });
-  const connected = online && !health.isError;
+  const connected = online && syncConnected !== false && !health.isError;
   return (
     <span
       className={cn("connection-status", !connected && "disconnected")}

@@ -18,6 +18,7 @@ import {
 } from "../../shared/production";
 import {
   listProduction,
+  productionCounts,
   productionQuery,
   productionDetail,
   saveProduction,
@@ -74,6 +75,15 @@ export function registerProductionRoutes(
       res.json(
         await listProduction(pool, productionQuery.parse(req.query), s.user),
       );
+    }),
+  );
+  app.get(
+    "/api/production-orders/summary",
+    wrap(async (req, res) => {
+      const s = await readSession(req);
+      // Counts are unfiltered, as in the four existing dashboard requests.
+      z.object({}).strict().parse(req.query);
+      res.json(await productionCounts(pool, s.user));
     }),
   );
   app.get(

@@ -11,6 +11,7 @@ import { rows } from "../database/pool";
 import { audit, changed } from "../services/audit";
 import { digest, inspectImage, type ObjectStore } from "../storage/objects";
 import { registryImage, targetAuthority } from "../storage/registry";
+import { createThumbnailCache } from "../storage/thumbnails";
 
 export function registerImageUpload(
   app: Express,
@@ -145,6 +146,7 @@ export function registerPrivateOperations(
       );
     return store;
   };
+  const thumbnails = createThumbnailCache();
   app.get(
     "/api/storage/status",
     wrap(async (req, res) => {
@@ -242,6 +244,33 @@ export function registerPrivateOperations(
       res
         .type(image.mime_type)
         .set("Content-Disposition", 'inline; filename="image"')
+        .send(bytes);
+    }),
+  );
+  app.get(
+    "/api/images/:id/thumbnail",
+    wrap(async (req, res) => {
+      const s = await readSession(req);
+      const id = idSchema.parse(req.params.id);
+      const image = await registryImage(pool, id, s.user);
+      if (image.status !== "ACTIVE")
+        throw new ApiError(404, "NOT_FOUND", "Ảnh chưa sẵn sàng.");
+      const objectStore = storage();
+      const bytes = await thumbnails.get(id, image.sha256, () =>
+        objectStore.get(image.object_key),
+      );
+      // Recheck current session and registry even when preview bytes are cached.
+      const latest = await registryImage(
+        pool,
+        id,
+        (await readSession(req)).user,
+      );
+      if (latest.status !== "ACTIVE" || latest.sha256 !== image.sha256)
+        throw new ApiError(404, "NOT_FOUND", "Ảnh chưa sẵn sàng.");
+      res
+        .type("image/webp")
+        .set("Cache-Control", "no-store, private")
+        .set("Content-Disposition", 'inline; filename="thumbnail.webp"')
         .send(bytes);
     }),
   );
