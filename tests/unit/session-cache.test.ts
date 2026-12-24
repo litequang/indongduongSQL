@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { replaceSession } from "../../src/services/session-cache";
+import { endSession, replaceSession } from "../../src/services/session-cache";
 import type { User } from "../../shared/contracts";
 
 const user: User = {
@@ -36,7 +36,7 @@ test("login and logout update the subscribed observer without waiting for pollin
     assert.equal(client.getQueryCache().find({ queryKey: key }), live);
     assert.equal(client.getQueryData(["customers"]), undefined);
     client.setQueryData(["notifications"], { value: "old" });
-    replaceSession(client, null);
+    endSession(client);
     assert.equal(observer.getCurrentResult().data, null);
     assert.equal(client.getQueryCache().find({ queryKey: key }), live);
     assert.equal(client.getQueryData(["notifications"]), undefined);

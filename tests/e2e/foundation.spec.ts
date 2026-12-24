@@ -193,6 +193,15 @@ test.describe.serial("real SQL UI and responsive acceptance", () => {
       page.getByRole("heading", { name: "Chào mừng trở lại" }),
     ).toBeVisible();
     await login(page, next);
+    await page.goto("/#profile");
+    await page
+      .getByRole("button", { name: "Đăng xuất tất cả thiết bị", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Chào mừng trở lại" }),
+    ).toBeVisible();
+    await login(page, next);
     await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Chào mừng trở lại" }),

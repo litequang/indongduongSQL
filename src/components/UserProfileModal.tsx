@@ -7,6 +7,7 @@ import { ROLE_LABELS } from "../../shared/contracts";
 import { useAuth } from "../context/AuthContext";
 import { userRepository } from "../repositories/userRepository";
 import { api, json } from "../services/api";
+import { endSession } from "../services/session-cache";
 import { Button } from "./ui/button";
 import { type ImageHandle, ImageAttachment } from "./private/ImageAttachment";
 import { PageHeader, FormField, Message, ConfirmDialog } from "./common";
@@ -159,8 +160,7 @@ export function UserProfileModal() {
           void userRepository
             .revoke(user!.id)
             .then(() => {
-              client.clear();
-              client.setQueryData(["session"], null);
+              endSession(client);
             })
             .catch((e) => {
               setError(e.message);
@@ -203,8 +203,7 @@ function PasswordChange() {
                 newPassword: data.get("password"),
               }),
             });
-            client.clear();
-            client.setQueryData(["session"], null);
+            endSession(client);
           } catch (e) {
             setError((e as Error).message);
           } finally {
