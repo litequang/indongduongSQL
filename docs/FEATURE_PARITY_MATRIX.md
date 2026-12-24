@@ -1,3 +1,9 @@
+# Build version
+
+Hiển thị phiên bản frontend theo ngày/giờ Việt Nam, ID riêng mỗi build, kèm metadata máy chủ không cache và ZIP cùng ID. Đã kiểm tra hai lần build và gói; nghiệm thu browser/hosting còn chờ.
+
+---
+
 # Cloud · Đồng bộ màu ra lệnh in nhanh
 
 `codex/quick-print-colors` · `9c5ed50dde56f5208ba17588c1c2f31bdc0b9f98`

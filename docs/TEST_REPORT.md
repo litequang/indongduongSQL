@@ -1,3 +1,9 @@
+# Cloud · Build version (d470fe3)
+
+Node 24.24.0/npm 11.21.3 trên Cloud (khác phiên bản chuẩn CI); npm ci PASS với cache /tmp; typecheck PASS, lint PASS, unit 9/9 PASS và regression 4/4 PASS qua node --import tsx --test (tsx CLI IPC bị chặn). Hai lần npm run build và npm run check:runtime PASS; phiên bản khác nhau, ZIP phiên bản 20261224.102248 · d7434a. Gói xác thực ID trong HTML/JS/JSON. Chromium không khởi động do thiếu binary, DB MariaDB/Playwright/hosting chưa xác minh. CI Node 22/MariaDB còn chờ.
+
+---
+
 # Cloud · Đồng bộ màu ra lệnh in nhanh
 
 `codex/quick-print-colors` · `9c5ed50dde56f5208ba17588c1c2f31bdc0b9f98`

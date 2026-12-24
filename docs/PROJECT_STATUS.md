@@ -1,3 +1,9 @@
+# Cloud · Phiên bản bản build
+
+Checkpoint mã d470fe3, kế thừa codex/quick-print-colors e9db488. Mỗi lần build sinh phiên bản theo giờ Việt Nam và ID riêng; hiển thị trên đăng nhập, chân trang, menu điện thoại; /version.json không lưu cache. ZIP Hawk Host đã cập nhật, phiên bản 20261224.102248 · d7434a. Không thay đổi dữ liệu, API nghiệp vụ, migration hoặc dependency. Chưa triển khai hosting.
+
+---
+
 # Cloud · Đồng bộ màu ra lệnh in nhanh
 
 `codex/quick-print-colors` · `9c5ed50dde56f5208ba17588c1c2f31bdc0b9f98`

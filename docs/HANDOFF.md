@@ -1,3 +1,9 @@
+# Cloud · Phiên bản bản build
+
+Từ e9db488 đến checkpoint mã d470fe3. Gói ZIP 20261224.102248 · d7434a tại docs/downloads/indongduongSQL-hawkhost.zip. Các nhánh codex/quick-print-colors và main được chủ dự án yêu cầu cập nhật fast-forward. Lệnh dựng npm ci, npm run build, node scripts/package-hawkhost.mjs; giữ .env, ảnh và database. Xem CAI_HAWKHOST.md và TEST_REPORT.md. Chưa triển khai hosting.
+
+---
+
 # Cloud · Đồng bộ màu ra lệnh in nhanh
 
 `codex/quick-print-colors` · `9c5ed50dde56f5208ba17588c1c2f31bdc0b9f98`
