@@ -3,8 +3,10 @@ import react from "@vitejs/plugin-react";
 import path from "node:path";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { appBuildVersion } from "./scripts/build-version-plugin";
 export default defineConfig({
   plugins: [
+    appBuildVersion(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -34,9 +36,10 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,woff2,webmanifest}"],
         globIgnores: ["**/server.*"],
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/version\.json$/],
         runtimeCaching: [
           { urlPattern: /\/api(?:\/|$)/, handler: "NetworkOnly" },
+          { urlPattern: /\/version\.json$/, handler: "NetworkOnly" },
         ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,

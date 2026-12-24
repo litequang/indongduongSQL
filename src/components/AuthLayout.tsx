@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Moon, Sun } from "lucide-react";
+import { AppVersion } from "./AppVersion";
 export function Brand() {
   return (
     <div className="brand">
@@ -64,7 +65,9 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <Brand />
         </div>
         <div className="auth-form-card">{children}</div>
-        <p className="auth-copyright">In Đông Dương · Quản lý xưởng in</p>
+        <p className="auth-copyright">
+          In Đông Dương · <AppVersion />
+        </p>
       </section>
     </main>
   );

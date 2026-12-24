@@ -1787,7 +1787,7 @@ kbd {
     gap: 19px;
     font-size: 11px;
   }
-  .app-footer > span {
+  .app-footer > .footer-workspace {
     display: none;
   }
   .section-heading {
@@ -2905,3 +2905,12 @@ kbd {
 .reprint-board button,.workshop-tools button {margin:.4rem .5rem 0 0;white-space:normal;height:auto;min-height:2.3rem}
 .workshop-tools:empty {display:none}
 .workshop-tools,.workshop-tools label,.workshop-tools select {min-width:0;max-width:100%}
+
+.app-version {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.mobile-menu > .app-version {
+  padding: 8px 12px;
+}

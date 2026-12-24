@@ -19,6 +19,7 @@ import { useConfig } from "../context/ConfigContext";
 import { canManageUsers, ROLE_LABELS } from "../../shared/contracts";
 import { MODULES, WORKSPACE } from "./workspaces";
 import { Brand } from "./AuthLayout";
+import { AppVersion } from "./AppVersion";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { ResponsiveDialog, ConnectionStatus, Message } from "./common";
@@ -260,7 +261,8 @@ export function AppShell({
           {children}
         </main>
         <footer className="app-footer">
-          <span>Đông Dương Workspace</span>
+          <span className="footer-workspace">Đông Dương Workspace</span>
+          <AppVersion />
           <div>
             <button
               onClick={() =>
@@ -297,6 +299,7 @@ export function AppShell({
         <nav className="mobile-menu" onClick={() => setMenu(false)}>
           {nav()}
           <NavLink id="profile" page={page} />
+          <AppVersion />
           <button
             className="nav-link"
             onClick={() => {

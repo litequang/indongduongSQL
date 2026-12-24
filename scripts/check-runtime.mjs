@@ -52,7 +52,23 @@ for (const file of files) {
 const packageJson = JSON.parse(await readFile("package.json", "utf8"));
 assert(!packageJson.dependencies.firebase);
 assert(!packageJson.dependencies["firebase-admin"]);
+const info = JSON.parse(await readFile("dist/version.json", "utf8"));
+assert.match(info.version, /^\d{8}\.\d{6}$/);
+assert.match(info.buildId, /^\d{8}-\d{6}-(?:[a-f0-9]{7}|nogit)-[a-f0-9]{32}$/);
+assert.equal(info.timezone, "Asia/Ho_Chi_Minh");
+assert((await readFile("dist/index.html", "utf8")).includes(info.buildId));
+assert(
+  (
+    await Promise.all(
+      files
+        .filter((file) => file.startsWith("dist/assets/"))
+        .map((file) => readFile(file, "utf8")),
+    )
+  ).some((source) => source.includes(info.buildId)),
+);
 const sw = await readFile("dist/sw.js", "utf8");
+assert(sw.includes("version")); // version metadata is network-only
+assert(!sw.includes('url:"version.json"'));
 assert(sw.includes("NetworkOnly"));
 assert(sw.includes("api"));
 assert(

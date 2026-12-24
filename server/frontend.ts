@@ -17,9 +17,11 @@ export async function mountFrontend(app: Express, config: Config) {
         setHeaders: (res, file) =>
           res.setHeader(
             "Cache-Control",
-            file.includes(`${path.sep}assets${path.sep}`)
-              ? "public,max-age=31536000,immutable"
-              : "no-cache",
+            path.basename(file) === "version.json"
+              ? "no-store"
+              : file.includes(`${path.sep}assets${path.sep}`)
+                ? "public,max-age=31536000,immutable"
+                : "no-cache",
           ),
       }),
     );

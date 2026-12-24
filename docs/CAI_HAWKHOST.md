@@ -54,3 +54,9 @@ Bản này không thêm migration. Nếu đã cài 001–009, sao lưu ứng d�
 Cấu hình bucket riêng tư, tắt truy cập công khai. Khai báo R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENVIRONMENT=production. Bucket dự phòng R2_BACKUP_BUCKET là tùy chọn và phải khác bucket chính. Sao lưu trước và giữ nguyên thư mục ảnh. Sau khi restart, thử tải và xem một ảnh mới. Cấu hình thiếu hoặc sai có thể làm ứng dụng không khởi động hoặc không ghi được ảnh.
 
 Ảnh mới đi thẳng lên R2. Ảnh cũ vẫn đọc từ hosting. Tài khoản Developer mở Lưu trữ hình ảnh, chọn Chuyển ảnh sang R2. Mỗi lượt tối đa 20 ảnh. Tiếp tục tới khi không còn ảnh trên hosting cần chuyển. Mỗi ảnh chỉ đổi nguồn đọc sau khi tải lại từ R2 và đối chiếu SHA-256. Nếu lỗi, kiểm tra cấu hình, tệp và dung lượng rồi chạy tiếp. Bản gốc được giữ lại khi chuyển nên chưa giải phóng dung lượng. Không tự tắt R2 sau khi chuyển vì ứng dụng sẽ cần R2 để đọc các ảnh đã chuyển và ảnh mới. Phục hồi khi cần bằng bản sao đồng bộ dữ liệu và ảnh.
+
+## Số phiên bản bản build
+
+Mỗi lần `npm run build` tạo số phiên bản dạng ngày.giờ Việt Nam (`YYYYMMDD.HHMMSS`) và build ID duy nhất, không dựa vào giờ mở ứng dụng. Sáu ký tự cuối của ID xuất hiện cạnh số phiên bản để phân biệt cả các lần build trong cùng giây. Số phiên bản hiển thị ở màn hình đăng nhập, chân trang và menu điện thoại. `DEV` là bản chạy mã nguồn, không phải bản phát hành.
+
+Sau build, chạy `node scripts/package-hawkhost.mjs`. ZIP có số phiên bản trùng với giao diện và `dist/version.json`; tên ZIP cũ không có phiên bản vẫn được tạo để tương thích. Không build lại trên hosting nếu đang dùng ZIP đã đóng gói. Sau khi tải lên, có thể truy cập `/version.json` để đối chiếu phiên bản trên máy chủ với số hiển thị của ứng dụng đang mở. Nếu khác nhau, hãy hoàn tất/lưu thao tác đang làm rồi tải lại trang để nhận bản mới. Không cần xóa dữ liệu hoặc đăng xuất.
