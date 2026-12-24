@@ -384,12 +384,19 @@ test.describe.serial("Phase 02A real customer, sales and design", () => {
     const context = await browser.newContext();
     try {
       const other = await context.newPage();
+      const synchronized = other.waitForResponse(
+        (response) =>
+          /\/api\/changes\?cursor=\d+$/.test(response.url()) && response.ok(),
+      );
       await login(other, "/#customers");
       await expect(
         other.getByRole("button", { name: "Khách giao diện", exact: true }),
       ).toBeVisible();
-      const name = "Khách đồng bộ " + randomUUID().slice(0, 8);
+      // Wait for the post-checkpoint feed, not only for the initial list paint.
+      // This keeps the test focused on a genuinely subsequent database change.
       await other.bringToFront();
+      await synchronized;
+      const name = "Khách đồng bộ " + randomUUID().slice(0, 8);
       const created = page.waitForResponse(
         (response) =>
           response.url().endsWith("/api/customers") &&

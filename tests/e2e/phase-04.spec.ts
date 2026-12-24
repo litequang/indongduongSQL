@@ -230,6 +230,11 @@ test.describe.serial("Phase 04 SQL parity", () => {
           })
           .catch(() => {});
       });
+      // A visibility/focus refresh deliberately starts the old-session request.
+      // Do not depend on the former fixed four-second access timer.
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("visibilitychange")),
+      );
       await expect.poll(() => held, { timeout: 10000 }).toBe(true);
       await page
         .getByRole("button", { name: "Đăng xuất", exact: true })
