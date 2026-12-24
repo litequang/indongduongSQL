@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../context/AuthContext";
 import { api, json } from "../../services/api";
 import { Button } from "../ui/button";
+import { OperationsMetrics } from "./OperationsMetrics";
 import { ErrorState, Message, PageHeader, ResponsiveDialog } from "../common";
 type Job = {
   id: string;
@@ -77,6 +78,7 @@ export function Storage() {
         title="Lưu trữ hình ảnh"
         description="Sao lưu, kiểm tra checksum và khôi phục ảnh thiếu. Mỗi lượt xử lý một ảnh; có thể tiếp tục sau khi đóng màn hình."
       />
+      <OperationsMetrics />
       <section className="surface production-panel storage-panel">
         <p>
           {status.data?.enabled

@@ -14,6 +14,8 @@ import { registerUserRoutes } from "./routes/users";
 import { registerSettingsRoutes } from "./routes/settings";
 import { registerAccessRoutes } from "./routes/access";
 import { registerReportRoutes } from "./routes/reports";
+import { registerOperationsRoutes } from "./routes/operations";
+import { createApiMetrics } from "./services/operations";
 import { registerBusinessRoutes } from "./routes/business";
 import { registerProductionRoutes } from "./routes/production";
 import { registerFulfillmentRoutes } from "./routes/fulfillment";
@@ -58,6 +60,8 @@ export async function createApp(
           : false,
     }),
   );
+  const metrics = createApiMetrics();
+  app.use("/api", metrics.middleware);
   app.use("/api", (_req, res, next) => {
     res.set("Cache-Control", "no-store, private");
     res.set("Pragma", "no-cache");
@@ -109,6 +113,7 @@ export async function createApp(
   registerProductionRoutes(app, pool, config);
   registerFulfillmentRoutes(app, pool, config);
   registerPrivateOperations(app, pool, config, store);
+  registerOperationsRoutes(app, pool, config, metrics);
   app.use("/api", (_req, res) =>
     res
       .status(404)

@@ -4,4 +4,5 @@ export interface AppBuild {
   buildTime: string;
   timezone: "Asia/Ho_Chi_Minh";
   commit: string | null;
+  sourceSha: string | null;
 }

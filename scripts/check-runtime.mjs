@@ -71,6 +71,32 @@ assert(sw.includes("version")); // version metadata is network-only
 assert(!sw.includes('url:"version.json"'));
 assert(sw.includes("NetworkOnly"));
 assert(sw.includes("api"));
+const html = await readFile("dist/index.html", "utf8");
+const precached = [...sw.matchAll(/url:"([^"]+)"/g)].map((entry) => entry[1]);
+for (const chunk of ["charts", "csv-import", "xlsx-import"]) {
+  assert(!html.includes(`/assets/${chunk}-`), `${chunk} loaded eagerly`);
+  assert(
+    !precached.some((url) => url.startsWith(`assets/${chunk}-`)),
+    `${chunk} precached`,
+  );
+}
+for (const chunk of [
+  "Production",
+  "DesignerQueue",
+  "inter-vietnamese",
+  "inter-latin",
+]) {
+  assert(
+    precached.some((url) => url.startsWith(`assets/${chunk}-`)),
+    `Missing offline core asset: ${chunk}`,
+  );
+}
+assert(precached.includes("index.html"));
+assert(!precached.some((url) => /^(?:api(?:\/|$)|version\.json$)/.test(url)));
+const guard = await readFile("dist/sw-update-guard.js", "utf8");
+assert(sw.includes("/sw-update-guard.js"));
+assert(guard.includes("other-tabs"));
+assert(guard.includes("stopImmediatePropagation"));
 assert(
   (await readFile("dist/manifest.webmanifest", "utf8")).includes("standalone"),
 );

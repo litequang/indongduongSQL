@@ -1,3 +1,9 @@
+# PWA · Phát hành · Vận hành
+
+Lazy workspace và cập nhật chủ động sau lưu; dữ liệu riêng vẫn network-only. GitHub Release tự đóng ZIP đúng build từ CI xanh trên main. Developer có bảng chỉ số thật, theo yêu cầu. Có hướng dẫn sao lưu MariaDB + ảnh và đề xuất lưu lịch sử; chưa tự động backup/restore/purge. Không sửa nghiệp vụ hoặc schema.
+
+---
+
 # Performance optimization
 
 SQL danh sách lệnh giữ dữ liệu DTO, phân quyền và thứ tự; API thống kê một lần; đồng bộ giảm request nền, giữ phiên và change feed. Ảnh thumbnail riêng, WebP <=100 KiB, ảnh gốc tải ở chi tiết. WCAG dark mode vẫn được kiểm tra. Không chuyển đổi dữ liệu hay thêm workflow.

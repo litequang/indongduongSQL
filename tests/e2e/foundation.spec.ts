@@ -364,6 +364,49 @@ test.describe.serial("real SQL UI and responsive acceptance", () => {
     expect(external).toEqual([]);
     expect(errors).toEqual([]);
   });
+  test("a newer build prompts without reloading or losing a working form", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ serviceWorkers: "block" });
+    const page = await context.newPage();
+    try {
+      // A synthetic subsequent release: normal authenticated UI and real DB,
+      // only redeployment metadata is simulated.
+      await page.route("**/version.json", (route) =>
+        route.fulfill({
+          json: {
+            version: "20990101.000001",
+            buildId: "20990101-000001-nogit-" + "a".repeat(32),
+            buildTime: "2099-01-01T00:00:01+07:00",
+            timezone: "Asia/Ho_Chi_Minh",
+            commit: null,
+            sourceSha: null,
+          },
+        }),
+      );
+      await login(page, next);
+      await page.goto("/#settings");
+      const input = page.getByLabel("Thông điệp công ty");
+      await input.fill("Nội dung chưa lưu");
+      const notice = page.getByRole("complementary", {
+        name: "Cập nhật phiên bản ứng dụng",
+      });
+      await expect(notice.getByText("Có phiên bản mới")).toBeVisible();
+      await expect(input).toHaveValue("Nội dung chưa lưu");
+      page.once("dialog", (dialog) => dialog.dismiss());
+      await notice
+        .getByRole("button", { name: "Cập nhật", exact: true })
+        .click();
+      await expect(input).toHaveValue("Nội dung chưa lưu");
+      await notice.getByRole("button", { name: "Để sau" }).click();
+      await expect(notice).toHaveCount(0);
+      await page.locator(".app-footer [data-testid='app-version']").click();
+      await expect(notice).toBeVisible();
+      await expect(input).toHaveValue("Nội dung chưa lưu");
+    } finally {
+      await context.close();
+    }
+  });
   test("WCAG contrast/labels and error/loading/retry states", async ({
     page,
     browser,

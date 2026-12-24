@@ -53,6 +53,44 @@ test.describe.serial("Phase 04 SQL parity", () => {
     );
     await pool.end();
   });
+  test("Developer requests live operational metrics manually, with no automatic query on entry", async ({
+    page,
+  }) => {
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/operations/metrics")
+        requests.push(request.method());
+    });
+    await login(page, "storage");
+    const panel = page.locator("section.production-panel").filter({
+      has: page.getByRole("heading", { name: "Chỉ số vận hành", exact: true }),
+    });
+    const button = panel.getByRole("button", { name: "Lấy chỉ số vận hành" });
+    await expect(button).toBeVisible();
+    await expect(
+      panel.getByText("Chưa tự động cấu hình sao lưu MariaDB + ảnh."),
+    ).toBeVisible();
+    expect(requests).toEqual([]);
+    const result = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/operations/metrics",
+    );
+    await button.click();
+    const response = await result;
+    expect(response.ok()).toBe(true);
+    const snapshot = await response.json();
+    expect(snapshot.database.connectionLimit).toBeGreaterThan(0);
+    await expect(panel.getByText(/RAM tiến trình:/)).toBeVisible();
+    await expect(panel.getByText(/Chụp số liệu theo yêu cầu/)).toBeVisible();
+    await expect(
+      panel.getByRole("heading", { name: /Kho ảnh riêng/ }),
+    ).toBeVisible();
+    expect(requests).toEqual(["GET"]);
+    await page.reload();
+    await expect(button).toBeVisible();
+    await expect(panel.getByText(/Thời điểm lấy số liệu:/)).toHaveCount(0);
+    expect(requests).toEqual(["GET"]);
+  });
   test("report filters, real SQL chart data and authenticated CSV download", async ({
     page,
   }) => {

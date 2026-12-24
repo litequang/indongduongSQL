@@ -1,5 +1,7 @@
 # Cài In Đông Dương SQL trên Hawk Host
 
+**Gói cài mới:** truy cập [GitHub Releases](https://github.com/litequang/indongduongSQL/releases/latest) và tải ZIP có số phiên bản trong Assets. Không tải Source code ZIP. File ZIP lịch sử trong docs/downloads là gói cũ; từ quy trình phát hành tự động, Release xanh là nguồn gói chính thức.
+
 Gói này gồm giao diện đã build, máy chủ Node và migration 001–009. Dùng tên miền hoặc tên miền phụ riêng chạy ở đường dẫn gốc /, có HTTPS. Không đặt thư mục ứng dụng trong public_html. Không dùng chung cơ sở dữ liệu với dự án khác.
 
 1. Nếu nâng cấp, dừng ứng dụng, sao lưu thư mục ứng dụng, cấu hình cPanel và cơ sở dữ liệu. Kiểm tra bản sao có thể khôi phục. Nếu đã có migration 009 khác hoặc chưa rõ nguồn gói cũ, đối chiếu schema_migrations trước khi cập nhật. Không sửa checksum và không xóa bảng. Nếu cài mới, tạo MariaDB và tài khoản riêng bằng cPanel. Đã thử trên MariaDB 11.4.
@@ -64,3 +66,8 @@ Sau build, chạy `node scripts/package-hawkhost.mjs`. ZIP có số phiên bản
 ## Bản tối ưu hiệu năng
 
 Không đổi migration hoặc dependency. Giữ .env, MariaDB và thư mục ảnh riêng. Thumbnail WebP được sinh từ ảnh gốc đã kiểm tra, không ghi đè ảnh gốc, không cần chuyển đổi ảnh cũ. Cache thumbnail RAM có giới hạn theo tiến trình và được làm mới sau restart. Luồng change feed vẫn kiểm tra phiên và quyền theo API, không cần cấu hình thêm. Sau khi CI đạt và sao lưu, giải nén ZIP, kiểm tra host và restart; thử lệnh in, dashboard, thư viện ảnh và giao diện tối trên máy thật.
+
+
+## Theo dõi và sao lưu
+
+Xem [Hướng dẫn vận hành và sao lưu](OPERATIONS.md). Tài khoản Developer mở phần lưu trữ để xem các số liệu thực tế. Mọi bản sao dữ liệu phải ở vị trí riêng, không chép vào gói build hoặc GitHub Release; việc dọn lịch sử chỉ áp dụng khi đã chốt chính sách và có sao lưu/kiểm thử phục hồi.

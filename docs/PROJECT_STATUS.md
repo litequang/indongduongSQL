@@ -1,3 +1,9 @@
+# Cloud · PWA nhẹ, GitHub Release và vận hành
+
+Nhánh codex/pwa-release-ops kế thừa 755af3a. Tách các workspace theo nhu cầu và giảm precache, không tự tải lại khi có bản mới; kiểm tra phiên bản và cập nhật chủ động sau khi lưu, chặn cập nhật khi còn cửa sổ khác. CI chỉ phát hành ZIP chính xác sau toàn bộ kiểm thử trên main; ZIP có phiên bản và manifest SHA-256, không dùng Actions Artifact để lưu bản phát hành. Developer có số liệu API 15 phút, RAM/pool SQL, kho ảnh và lượt VERIFY gần nhất theo yêu cầu. Hướng dẫn sao lưu đồng bộ MariaDB + ảnh, chưa cấu hình backup tự động hoặc xóa dữ liệu theo retention. Không đổi migration hoặc dependency, chưa triển khai HawkHost. [Phát hành](RELEASE_WORKFLOW.md) · [Vận hành](OPERATIONS.md).
+
+---
+
 # Cloud · Tối ưu hiệu năng trên HawkHost
 
 Nhánh codex/optimize-hawkhost, mã 9c759af. Tối ưu danh sách lệnh in từ 82 xuống 6 SELECT cho 20 dòng (kiểm thử đếm truy vấn); dashboard gom thống kê vào một API. Đồng bộ dữ liệu dùng change feed và cursor mới nhất, giữ cập nhật mặc định 4 giây khi hoạt động/8 giây khi rảnh; poll phụ 60 giây. Thư viện mẫu dùng WebP tối đa 512px/100 KiB, cache RAM hữu hạn, tải theo viewport và không sửa ảnh gốc. Sửa tương phản Dark Mode. Không đổi migration 001–009 hoặc phụ thuộc. Build 20261224.111943 · 8a1bff, CI MariaDB và Playwright 29/29 PASS; chưa triển khai hosting.

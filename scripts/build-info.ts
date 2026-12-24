@@ -6,7 +6,7 @@ export function createBuildInfo(
   root: string,
   now = new Date(),
   git = () =>
-    execFileSync("git", ["rev-parse", "--short=7", "HEAD"], {
+    execFileSync("git", ["rev-parse", "HEAD"], {
       cwd: root,
       timeout: 1500,
       windowsHide: true,
@@ -32,9 +32,11 @@ export function createBuildInfo(
   const day = date.replaceAll("-", "");
   const clock = `${part("hour")}${part("minute")}${part("second")}`;
   let commit: string | null = null;
+  let sourceSha: string | null = null;
   try {
     const value = git();
     if (/^[a-f0-9]{7,40}$/.test(value)) commit = value.slice(0, 7);
+    if (/^[a-f0-9]{40}$/.test(value)) sourceSha = value;
   } catch {
     // Source archives can be built without Git.
   }
@@ -45,5 +47,6 @@ export function createBuildInfo(
     buildTime: `${date}T${part("hour")}:${part("minute")}:${part("second")}+07:00`,
     timezone,
     commit,
+    sourceSha,
   };
 }

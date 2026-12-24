@@ -19,5 +19,17 @@ test("source archives without Git still receive a version", () => {
     throw new Error("no git");
   });
   assert.equal(a.commit, null);
+  assert.equal(a.sourceSha, null);
   assert.match(a.buildId, /^20261224-100000-nogit-[a-f0-9]{32}$/);
+});
+
+test("full Git source identity is retained for release verification", () => {
+  const sha = "abc1234567890abcdef1234567890abcdef12345";
+  const info = createBuildInfo(
+    ".",
+    new Date("2026-12-24T03:00:00Z"),
+    () => sha,
+  );
+  assert.equal(info.sourceSha, sha);
+  assert.equal(info.commit, sha.slice(0, 7));
 });

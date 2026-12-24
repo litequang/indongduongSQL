@@ -8,9 +8,6 @@ import { BootstrapFirstRun } from "./components/BootstrapFirstRun";
 import { LoginModal } from "./components/LoginModal";
 import { AppShell } from "./components/AppShell";
 import { DashboardOverview, AuditPage } from "./components/DashboardOverview";
-import { UserManagementModal } from "./components/UserManagementModal";
-import { UserProfileModal } from "./components/UserProfileModal";
-import { SettingsModal } from "./components/SettingsModal";
 import { MODULES } from "./components/workspaces";
 import {
   ErrorState,
@@ -20,23 +17,66 @@ import {
   Message,
 } from "./components/common";
 import { Button } from "./components/ui/button";
-import { Customers } from "./components/business/Customers";
-import { Sales } from "./components/business/Sales";
-import { Designs } from "./components/business/Designs";
 import { idSchema } from "../shared/business";
 import type { ProductionInput } from "../shared/production";
-import { Production } from "./components/production/Production";
-import { DesignerQueue } from "./components/production/DesignerQueue";
-import { seedFromQueue } from "./components/production/QuickComposer";
-import { Finishing } from "./components/fulfillment/Finishing";
-import { Logistics } from "./components/fulfillment/Logistics";
-import { Storage } from "./components/private/Storage";
+import { seedFromQueue } from "./components/production/production-seed";
+const UserManagementModal = lazy(() =>
+  import("./components/UserManagementModal").then((m) => ({
+    default: m.UserManagementModal,
+  })),
+);
+const UserProfileModal = lazy(() =>
+  import("./components/UserProfileModal").then((m) => ({
+    default: m.UserProfileModal,
+  })),
+);
+const SettingsModal = lazy(() =>
+  import("./components/SettingsModal").then((m) => ({
+    default: m.SettingsModal,
+  })),
+);
+const Customers = lazy(() =>
+  import("./components/business/Customers").then((m) => ({
+    default: m.Customers,
+  })),
+);
+const Sales = lazy(() =>
+  import("./components/business/Sales").then((m) => ({ default: m.Sales })),
+);
+const Designs = lazy(() =>
+  import("./components/business/Designs").then((m) => ({ default: m.Designs })),
+);
+const Production = lazy(() =>
+  import("./components/production/Production").then((m) => ({
+    default: m.Production,
+  })),
+);
+const DesignerQueue = lazy(() =>
+  import("./components/production/DesignerQueue").then((m) => ({
+    default: m.DesignerQueue,
+  })),
+);
+const Finishing = lazy(() =>
+  import("./components/fulfillment/Finishing").then((m) => ({
+    default: m.Finishing,
+  })),
+);
+const Logistics = lazy(() =>
+  import("./components/fulfillment/Logistics").then((m) => ({
+    default: m.Logistics,
+  })),
+);
+const Storage = lazy(() =>
+  import("./components/private/Storage").then((m) => ({ default: m.Storage })),
+);
+const UserGuide = lazy(() =>
+  import("./components/UserGuide").then((m) => ({ default: m.UserGuide })),
+);
 const Reports = lazy(() =>
   import("./components/Reports").then((m) => ({ default: m.Reports })),
 );
 import { useAccess } from "./services/access";
 import { FEATURES, type Feature } from "../shared/access";
-import { UserGuide } from "./components/UserGuide";
 export default function App() {
   const auth = useAuth();
   const setup = useQuery({
@@ -111,64 +151,64 @@ function Workspace() {
             Bạn vẫn có thể tra cứu lịch sử.
           </Message>
         )}
-      {error ? (
-        <ErrorState error={error} retry={() => void refresh()} />
-      ) : loading ? (
-        <LoadingSkeleton />
-      ) : page === "home" ? (
-        <DashboardOverview />
-      ) : page === "users" ? (
-        <UserManagementModal />
-      ) : page === "profile" ? (
-        <UserProfileModal />
-      ) : page === "settings" ? (
-        <SettingsModal />
-      ) : page === "audit" ? (
-        <AuditPage />
-      ) : page === "storage" ? (
-        <Storage />
-      ) : page === "reports" && showBusiness ? (
-        <Suspense fallback={<LoadingSkeleton />}>
+      <Suspense fallback={<LoadingSkeleton />}>
+        {error ? (
+          <ErrorState error={error} retry={() => void refresh()} />
+        ) : loading ? (
+          <LoadingSkeleton />
+        ) : page === "home" ? (
+          <DashboardOverview />
+        ) : page === "users" ? (
+          <UserManagementModal />
+        ) : page === "profile" ? (
+          <UserProfileModal />
+        ) : page === "settings" ? (
+          <SettingsModal />
+        ) : page === "audit" ? (
+          <AuditPage />
+        ) : page === "storage" ? (
+          <Storage />
+        ) : page === "reports" && showBusiness ? (
           <Reports />
-        </Suspense>
-      ) : page === "help" ? (
-        <UserGuide />
-      ) : page === "customers" && showBusiness ? (
-        <Customers />
-      ) : page === "sales" && showBusiness ? (
-        <Sales
-          selection={
-            selection === "new" || idSchema.safeParse(selection).success
-              ? selection
-              : undefined
-          }
-        />
-      ) : page === "design" && showBusiness ? (
-        <Designs />
-      ) : page === "design-queue" && showBusiness ? (
-        <DesignerQueue
-          onCompose={(items) => {
-            setProductionSeed(seedFromQueue(items));
-            location.hash = "production/new";
-          }}
-        />
-      ) : (page === "production" || page === "plates") && showBusiness ? (
-        <Production
-          plates={page === "plates"}
-          seed={productionSeed}
-          selection={
-            selection === "new" || idSchema.safeParse(selection).success
-              ? selection
-              : undefined
-          }
-        />
-      ) : page === "finishing" && showBusiness ? (
-        <Finishing />
-      ) : (page === "warehouse" || page === "shipping") && showBusiness ? (
-        <Logistics key={page} shipping={page === "shipping"} />
-      ) : (
-        <UnavailableModule id={page} />
-      )}
+        ) : page === "help" ? (
+          <UserGuide />
+        ) : page === "customers" && showBusiness ? (
+          <Customers />
+        ) : page === "sales" && showBusiness ? (
+          <Sales
+            selection={
+              selection === "new" || idSchema.safeParse(selection).success
+                ? selection
+                : undefined
+            }
+          />
+        ) : page === "design" && showBusiness ? (
+          <Designs />
+        ) : page === "design-queue" && showBusiness ? (
+          <DesignerQueue
+            onCompose={(items) => {
+              setProductionSeed(seedFromQueue(items));
+              location.hash = "production/new";
+            }}
+          />
+        ) : (page === "production" || page === "plates") && showBusiness ? (
+          <Production
+            plates={page === "plates"}
+            seed={productionSeed}
+            selection={
+              selection === "new" || idSchema.safeParse(selection).success
+                ? selection
+                : undefined
+            }
+          />
+        ) : page === "finishing" && showBusiness ? (
+          <Finishing />
+        ) : (page === "warehouse" || page === "shipping") && showBusiness ? (
+          <Logistics key={page} shipping={page === "shipping"} />
+        ) : (
+          <UnavailableModule id={page} />
+        )}
+      </Suspense>
     </AppShell>
   );
 }

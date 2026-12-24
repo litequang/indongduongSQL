@@ -1,3 +1,11 @@
+# Cloud · PWA, Release và vận hành
+
+Kế thừa 755af3a. Kiểm tra thêm version metadata, kích hoạt worker an toàn, giới hạn cache, manifest/checksum ZIP, quyền truy cập và thống kê vận hành. CI branch sẽ chạy MariaDB/HTTP, Chromium và kiểm tra gói; CI main sẽ xác minh và phát hành ZIP riêng. Chưa tuyên bố PASS toàn bộ CI hoặc deploy hosting.
+
+Local Node 22.22.2/npm10: typecheck, lint, 32/32 unit/regression, build, check:runtime, ZIP pack đều PASS. JS startup 473,821 byte raw / 149,390 byte gzip (base 813,921 / 243,873); precache 844,611 byte (base 1,556,904). Chưa đo host thật. ZIP Release chính thức sẽ được build và phát hành sau CI main xanh.
+
+---
+
 # Cloud · Tối ưu HawkHost (9c759af)
 
 Local Node 22.22.2/npm 10.9.7: TypeScript PASS, ESLint PASS, 23/23 unit/regression PASS (node --import tsx --test), production build và check:runtime PASS. Kiểm thử query counter xác nhận 6 SELECT/trang 20 lệnh thay 82 và 1 SELECT thống kê; thumbnail có kiểm thử hash/giới hạn/kích thước/cache; sync có 3 unit test. Đã bổ sung test HTTP MariaDB và E2E browser cho các luồng thay đổi. CI 51508034626 PASS: 19/19 unit, 4/4 regression, 58/58 MariaDB/API, 8/8 restart, 29/29 Chromium. ZIP 20261224.111943 · 8a1bff; không đổi migration, không đo latency trên host thật.

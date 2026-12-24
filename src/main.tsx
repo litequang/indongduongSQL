@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./context/AuthContext";
 import App from "./App";
+import { AppUpdateNotice } from "./pwa/AppUpdateNotice";
 import "./index.css";
 try {
   document.documentElement.classList.toggle(
@@ -52,6 +53,7 @@ createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={client}>
         <AuthProvider>
           <App />
+          <AppUpdateNotice />
         </AuthProvider>
       </QueryClientProvider>
     </ErrorBoundary>

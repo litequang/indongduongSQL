@@ -1,3 +1,9 @@
+# Cloud · PWA, Release và vận hành
+
+Base 755af3a. Từ nay gói chính thức được CI phát hành tại [GitHub Releases](https://github.com/litequang/indongduongSQL/releases/latest); ZIP lịch sử trong docs/downloads không phải bản mới. Chỉ cập nhật main sau CI branch xanh và đối chiếu SHA. Chưa deploy HawkHost, giữ .env, database, ảnh và node_modules. Xem OPERATIONS.md trước khi sao lưu.
+
+---
+
 # Cloud · Tối ưu hiệu năng
 
 Base 5ab5a9b, mã tối ưu 2ec5fbb, kiểm thử điều chỉnh tại 9c759af. Gói ZIP 20261224.111943 · 8a1bff tại docs/downloads/indongduongSQL-hawkhost.zip trên nhánh codex/optimize-hawkhost. Kiểm thử local Node 22.22.2/npm 10.9.7 đạt typecheck, lint, 23 ca unit/regression, build và runtime check. CI 51508034626 PASS toàn bộ, gồm MariaDB và 29/29 Playwright; sẵn sàng fast-forward main và codex/quick-print-colors. Không chạm dữ liệu. Giữ cấu hình và ảnh; không cần migrate mới.

@@ -4,12 +4,20 @@ on:
     branches: [main, codex/sql-foundation, "task/**", "codex/**"]
     paths-ignore: ["docs/**", "README.md", "THIRD_PARTY_NOTICES.md"]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      filename: ${{ steps.package.outputs.filename }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+      version: ${{ steps.package.outputs.version }}
+      build_id: ${{ steps.package.outputs.build_id }}
+      source_sha: ${{ steps.package.outputs.source_sha }}
+      cache_key: hawkhost-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
     services:
       mariadb:
         image: mariadb:11.4.9
@@ -37,6 +45,8 @@ jobs:
       ALLOW_TEST_DATABASE: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
@@ -58,11 +68,123 @@ jobs:
       - name: Foundation through Phase 04 Playwright suites
         run: npm run test:e2e
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
+        continue-on-error: true
         with:
           name: browser-evidence
           path: |
             playwright-report/
             test-results/
             .local/screenshots/
-          retention-days: 7
+          retention-days: 2
+          if-no-files-found: ignore
+      # Same build as runtime/Playwright checks. Branch/PR checks also exercise
+      # package creation but never publish or save it to release-transfer cache.
+      - name: Verify and package tested build
+        id: package
+        run: node scripts/package-hawkhost.mjs --ci
+      - name: Transfer exact verified ZIP to publication job
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/cache/save@v4
+        with:
+          path: build/${{ steps.package.outputs.filename }}
+          key: hawkhost-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+
+  publish:
+    needs: verify
+    if: needs.verify.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: hawkhost-publication-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      # No checkout, installation, or execution of code with release permissions.
+      - name: Restore exact verified archive
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: build/${{ needs.verify.outputs.filename }}
+          key: ${{ needs.verify.outputs.cache_key }}
+          fail-on-cache-miss: true
+      - name: Verify transferred bytes, manifest and source
+        id: validate
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+          ZIP: ${{ needs.verify.outputs.filename }}
+          ZIP_SHA: ${{ needs.verify.outputs.sha256 }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          BUILD_ID: ${{ needs.verify.outputs.build_id }}
+          SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, zipfile
+          from collections import Counter
+
+          env = os.environ
+          if env["CACHE_HIT"] != "true":
+              raise SystemExit("Exact verified build archive is unavailable")
+          version = env["VERSION"]
+          build_id = env["BUILD_ID"]
+          source = env["SOURCE_SHA"]
+          if not re.fullmatch(r"[a-f0-9]{40}", source) or source != env["GITHUB_SHA"]:
+              raise SystemExit("Release source mismatch")
+          if not re.fullmatch(r"\d{8}\.\d{6}", version):
+              raise SystemExit("Invalid version")
+          if not re.fullmatch(r"\d{8}-\d{6}-[a-f0-9]{7}-[a-f0-9]{32}", build_id):
+              raise SystemExit("Invalid build ID")
+          if not build_id.startswith(version.replace(".", "-") + "-" + source[:7] + "-"):
+              raise SystemExit("Build ID source/version mismatch")
+          filename = f"indongduongSQL-hawkhost-v{version}-{build_id[-6:]}.zip"
+          if env["ZIP"] != filename:
+              raise SystemExit("Unexpected ZIP path")
+          archive = pathlib.Path("build", filename)
+          zip_sha = hashlib.sha256(archive.read_bytes()).hexdigest()
+          if zip_sha != env["ZIP_SHA"]:
+              raise SystemExit("Transfer checksum mismatch")
+          with zipfile.ZipFile(archive) as package:
+              if package.testzip() is not None:
+                  raise SystemExit("Corrupt ZIP")
+              manifest = json.loads(package.read("release-manifest.json"))
+              info = json.loads(package.read("dist/version.json"))
+              if manifest["schema"] != 1:
+                  raise SystemExit("Unsupported manifest")
+              expected = {"version": version, "buildId": build_id, "sourceSha": source, "commit": source[:7], "timezone": "Asia/Ho_Chi_Minh"}
+              if any(manifest[k] != v or info[k] != v for k, v in expected.items()):
+                  raise SystemExit("ZIP metadata differs from CI output")
+              if manifest["buildTime"] != info["buildTime"]:
+                  raise SystemExit("Build time mismatch")
+              if Counter(package.namelist()) != Counter([*manifest["files"], "release-manifest.json"]):
+                  raise SystemExit("Unexpected archive entry or duplicate")
+              for name, check in manifest["files"].items():
+                  data = package.read(name)
+                  if len(data) != check["size"] or hashlib.sha256(data).hexdigest() != check["sha256"]:
+                      raise SystemExit("Manifest file checksum mismatch: " + name)
+          pathlib.Path("build", filename + ".sha256").write_text(f"{zip_sha}  {filename}\n")
+          tag = f"hawkhost-v{version}-{build_id[-6:]}-r{env['GITHUB_RUN_ID']}-{env['GITHUB_RUN_ATTEMPT']}"
+          with open(env["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"tag={tag}\n")
+          PY
+      - name: Publish versioned HawkHost release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ needs.verify.outputs.filename }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          SOURCE_SHA: ${{ needs.verify.outputs.source_sha }}
+          BUILD_ID: ${{ needs.verify.outputs.build_id }}
+          TAG: ${{ steps.validate.outputs.tag }}
+        run: |
+          # A superseded run must not replace the current main release.
+          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$current" != "$SOURCE_SHA" ]]; then
+            echo "::notice::Main has moved since this build; skipping superseded publication."
+            exit 0
+          fi
+          gh release create "$TAG" "build/$ZIP" "build/$ZIP.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --latest \
+            --title "HawkHost v$VERSION • ${BUILD_ID: -6}" \
+            --notes "Bản ZIP đã qua toàn bộ CI. Commit: $SOURCE_SHA. Build ID: $BUILD_ID. Kiểm thử: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID . Xem docs/CAI_HAWKHOST.md trước khi nâng cấp; release không tự triển khai lên hosting."
