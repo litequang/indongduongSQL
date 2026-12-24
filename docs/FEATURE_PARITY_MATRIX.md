@@ -1,3 +1,9 @@
+# Performance optimization
+
+SQL danh sách lệnh giữ dữ liệu DTO, phân quyền và thứ tự; API thống kê một lần; đồng bộ giảm request nền, giữ phiên và change feed. Ảnh thumbnail riêng, WebP <=100 KiB, ảnh gốc tải ở chi tiết. WCAG dark mode vẫn được kiểm tra. Không chuyển đổi dữ liệu hay thêm workflow.
+
+---
+
 # Build version
 
 Hiển thị phiên bản frontend theo ngày/giờ Việt Nam, ID riêng mỗi build, kèm metadata máy chủ không cache và ZIP cùng ID. Đã kiểm tra hai lần build và gói; nghiệm thu browser/hosting còn chờ.

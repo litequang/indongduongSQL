@@ -1,3 +1,9 @@
+# Cloud · Tối ưu hiệu năng
+
+Base 5ab5a9b, mã tối ưu 2ec5fbb, kiểm thử điều chỉnh tại abbcf61. Gói ZIP 20261224.105620 · 60e6f7 tại docs/downloads/indongduongSQL-hawkhost.zip trên nhánh codex/optimize-hawkhost. Kiểm thử local Node 22.22.2/npm 10.9.7 đạt typecheck, lint, 22 ca unit/regression, build và runtime check. CI 51504608627 chờ MariaDB và Playwright. Main chưa cập nhật, không chạm dữ liệu. Giữ cấu hình và ảnh; không cần migrate mới.
+
+---
+
 # Cloud · Phiên bản bản build
 
 Từ e9db488 đến checkpoint mã d470fe3. Gói ZIP 20261224.102248 · d7434a tại docs/downloads/indongduongSQL-hawkhost.zip. Các nhánh codex/quick-print-colors và main được chủ dự án yêu cầu cập nhật fast-forward. Lệnh dựng npm ci, npm run build, node scripts/package-hawkhost.mjs; giữ .env, ảnh và database. Xem CAI_HAWKHOST.md và TEST_REPORT.md. Chưa triển khai hosting.

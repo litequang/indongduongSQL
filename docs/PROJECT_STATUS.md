@@ -1,3 +1,9 @@
+# Cloud · Tối ưu hiệu năng trên HawkHost
+
+Nhánh codex/optimize-hawkhost, mã abbcf61. Tối ưu danh sách lệnh in từ 82 xuống 6 SELECT cho 20 dòng (kiểm thử đếm truy vấn); dashboard gom thống kê vào một API. Đồng bộ dữ liệu dùng change feed và cursor mới nhất, giữ cập nhật mặc định 4 giây khi hoạt động/8 giây khi rảnh; poll phụ 60 giây. Thư viện mẫu dùng WebP tối đa 512px/100 KiB, cache RAM hữu hạn, tải theo viewport và không sửa ảnh gốc. Sửa tương phản Dark Mode. Không đổi migration 001–009 hoặc phụ thuộc. Build 20261224.105620 · 60e6f7, kiểm thử MariaDB và Playwright CI đang chờ; chưa triển khai hosting.
+
+---
+
 # Cloud · Phiên bản bản build
 
 Checkpoint mã d470fe3, kế thừa codex/quick-print-colors e9db488. Mỗi lần build sinh phiên bản theo giờ Việt Nam và ID riêng; hiển thị trên đăng nhập, chân trang, menu điện thoại; /version.json không lưu cache. ZIP Hawk Host đã cập nhật, phiên bản 20261224.102248 · d7434a. Không thay đổi dữ liệu, API nghiệp vụ, migration hoặc dependency. Chưa triển khai hosting.

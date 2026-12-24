@@ -60,3 +60,7 @@ Cấu hình bucket riêng tư, tắt truy cập công khai. Khai báo R2_ENDPOIN
 Mỗi lần `npm run build` tạo số phiên bản dạng ngày.giờ Việt Nam (`YYYYMMDD.HHMMSS`) và build ID duy nhất, không dựa vào giờ mở ứng dụng. Sáu ký tự cuối của ID xuất hiện cạnh số phiên bản để phân biệt cả các lần build trong cùng giây. Số phiên bản hiển thị ở màn hình đăng nhập, chân trang và menu điện thoại. `DEV` là bản chạy mã nguồn, không phải bản phát hành.
 
 Sau build, chạy `node scripts/package-hawkhost.mjs`. ZIP có số phiên bản trùng với giao diện và `dist/version.json`; tên ZIP cũ không có phiên bản vẫn được tạo để tương thích. Không build lại trên hosting nếu đang dùng ZIP đã đóng gói. Sau khi tải lên, có thể truy cập `/version.json` để đối chiếu phiên bản trên máy chủ với số hiển thị của ứng dụng đang mở. Nếu khác nhau, hãy hoàn tất/lưu thao tác đang làm rồi tải lại trang để nhận bản mới. Không cần xóa dữ liệu hoặc đăng xuất.
+
+## Bản tối ưu hiệu năng
+
+Không đổi migration hoặc dependency. Giữ .env, MariaDB và thư mục ảnh riêng. Thumbnail WebP được sinh từ ảnh gốc đã kiểm tra, không ghi đè ảnh gốc, không cần chuyển đổi ảnh cũ. Cache thumbnail RAM có giới hạn theo tiến trình và được làm mới sau restart. Luồng change feed vẫn kiểm tra phiên và quyền theo API, không cần cấu hình thêm. Sau khi CI đạt và sao lưu, giải nén ZIP, kiểm tra host và restart; thử lệnh in, dashboard, thư viện ảnh và giao diện tối trên máy thật.

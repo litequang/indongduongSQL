@@ -1,3 +1,9 @@
+# Cloud · Tối ưu HawkHost (abbcf61)
+
+Local Node 22.22.2/npm 10.9.7: TypeScript PASS, ESLint PASS, 22/22 unit/regression PASS (node --import tsx --test), production build và check:runtime PASS. Kiểm thử query counter xác nhận 6 SELECT/trang 20 lệnh thay 82 và 1 SELECT thống kê; thumbnail có kiểm thử hash/giới hạn/kích thước/cache; sync có 3 unit test. Đã bổ sung test HTTP MariaDB và E2E browser cho các luồng thay đổi. CI 51504608627 chờ; không tuyên bố PASS DB hoặc Chromium trước khi hoàn thành. ZIP 20261224.105620 · 60e6f7; không đổi migration, không đo latency trên host thật.
+
+---
+
 # Cloud · Build version (d470fe3)
 
 Node 24.24.0/npm 11.21.3 trên Cloud (khác phiên bản chuẩn CI); npm ci PASS với cache /tmp; typecheck PASS, lint PASS, unit 9/9 PASS và regression 4/4 PASS qua node --import tsx --test (tsx CLI IPC bị chặn). Hai lần npm run build và npm run check:runtime PASS; phiên bản khác nhau, ZIP phiên bản 20261224.102248 · d7434a. Gói xác thực ID trong HTML/JS/JSON. Chromium không khởi động do thiếu binary, DB MariaDB/Playwright/hosting chưa xác minh. CI Node 22/MariaDB còn chờ.
